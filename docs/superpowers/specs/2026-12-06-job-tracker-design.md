@@ -58,20 +58,20 @@ Automation: skills, not agents — one browser and one account, so parallel agen
 
 Tab `Applications`, one row per job, `ID` first so rows can be found:
 
-| Column | Notes |
-|---|---|
-| ID | stable, generated (e.g. `job_<short-uuid>`) |
-| Company, Role, Location, Work type | Work type: Full-time / Part-time / Contract |
-| Salary (as posted) | raw text |
-| Source | LinkedIn / Wellfound / Indeed / JobStreet / Company site / Other |
-| URL | canonical posting URL; used for de-duplication |
-| Status | Saved · Applied · Screening · Interview · Offer · Rejected · Withdrawn · Ghosted · Needs you |
-| Needs you reason | why `/apply-job` skipped it |
-| Applied on, Last update | dates |
-| Applied by | Luis / Claude |
-| Answers given | what `/apply-job` filled in |
-| Notes | free text |
-| Description | full saved posting text |
+| Column                             | Notes                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| ID                                 | stable, generated (e.g. `job_<short-uuid>`)                                                  |
+| Company, Role, Location, Work type | Work type: Full-time / Part-time / Contract                                                  |
+| Salary (as posted)                 | raw text                                                                                     |
+| Source                             | LinkedIn / Wellfound / Indeed / JobStreet / Company site / Other                             |
+| URL                                | canonical posting URL; used for de-duplication                                               |
+| Status                             | Saved · Applied · Screening · Interview · Offer · Rejected · Withdrawn · Ghosted · Needs you |
+| Needs you reason                   | why `/apply-job` skipped it                                                                  |
+| Applied on, Last update            | dates                                                                                        |
+| Applied by                         | Luis / Claude                                                                                |
+| Answers given                      | what `/apply-job` filled in                                                                  |
+| Notes                              | free text                                                                                    |
+| Description                        | full saved posting text                                                                      |
 
 Tab `Timeline`: `Job ID, Date, Event, Source` (e.g. "Interview invite — Gmail"). Tab `Profile` is not used; the profile lives in the repo (Part 5).
 
@@ -87,7 +87,7 @@ Tab `Timeline`: `Job ID, Date, Event, Source` (e.g. "Interview invite — Gmail"
 
 - Board by status (drag or dropdown to change status), plus a table view with filters (source, status, work type) and search.
 - Detail view: full saved description, link to original, timeline, notes, answers given. Edits write back to the Sheet; dashboard re-reads on load and on focus. Hand edits in the Sheet show on next load.
-- Add a job manually (paste URL + fields, with a box to paste the description; the server can't fetch job sites). *(Claude's call.)*
+- Add a job manually (paste URL + fields, with a box to paste the description; the server can't fetch job sites). _(Claude's call.)_
 - Visual design and exact layout are left to the builder (follow Luis's other dashboards, e.g. Outpost).
 
 ## Part 4 — `/track-jobs` skill
@@ -98,22 +98,24 @@ Lives in `.claude/skills/track-jobs/SKILL.md` in the repo.
 2. Search Gmail for job emails since the last run (first run starts from the day it's first run — no backfill of past applications) (stored in Sheet or a local state file — builder's call): application confirmations, recruiter replies, assessments, interview invites, offers, rejections.
 3. Match each to a row (by company + role, then URL); create a row if it's a confirmation for an unknown job.
 4. Update Status / Last update and append a Timeline event. Never move a row backwards (e.g. Interview → Applied) from an ambiguous email; flag it in the summary instead.
-5. When it creates or matches a row with no saved description, open the posting URL in Chrome and save the text (if still up). *(Claude's call.)*
-6. Rows with no update for 30 days after Applied are set to `Ghosted` (reversible by any later email). *(Claude's call.)*
+5. When it creates or matches a row with no saved description, open the posting URL in Chrome and save the text (if still up). _(Claude's call.)_
+6. Rows with no update for 30 days after Applied are set to `Ghosted` (reversible by any later email). _(Claude's call.)_
 7. Print a short summary of what changed.
-Recurring: `/loop 2h /track-jobs`.
+   Recurring: `/loop 2h /track-jobs`.
 
 ## Part 5 — `/apply-job` skill
 
-Lives in `.claude/skills/apply-job/SKILL.md`. Luis's facts and standard answers live in `profile.md`, which is **gitignored** (the repo is public); a committed `profile.example.md` shows the shape. *(Claude's call.)* Resume: `personal-website-v2/public/Luis_Goyone_Resume.pdf` (path in profile).
+Lives in `.claude/skills/apply-job/SKILL.md`. Luis's facts and standard answers live in `profile.md`, which is **gitignored** (the repo is public); a committed `profile.example.md` shows the shape. _(Claude's call.)_ Resume: `personal-website-v2/public/Luis_Goyone_Resume.pdf` (path in profile).
 
 Modes:
+
 - `/apply-job <url>` — apply to that posting.
 - `/apply-job <N>` — search LinkedIn, Wellfound, Indeed, JobStreet for N aligned jobs and apply to each. `/apply-job` alone = 5.
 
 Submits **without asking** (Luis's explicit choice). Every application is logged with the saved description and answers given.
 
 **Aligned means** (in `profile.md`, editable):
+
 - Roles: Software Engineer, Frontend, Full-stack, AI engineering; React / TypeScript / Next.js / Go. Mid to senior.
 - Remote only (no hybrid/onsite — Claude's call, Luis didn't ask for them), Luis based in the Philippines. **Prefer international companies** hiring remotely (APAC or worldwide) that pay in USD or other foreign currency; rank them first when picking N jobs. PH-local remote roles still qualify if they meet the salary rule.
 - Salary thresholds are PHP per month (confirmed). Foreign-currency or hourly pay is converted at the day's rate (hourly × 160 h/month) before applying them: Full-time below ₱80k → skip. Contract/part-time ₱50k+ → OK. Full-time target ₱140k. Postings with no salary listed are not skipped.
@@ -121,6 +123,7 @@ Submits **without asking** (Luis's explicit choice). Every application is logged
 - Skip already-applied URLs (Sheet de-dup) and companies on the profile's blocklist.
 
 Guardrails:
+
 - **Factual questions** (numbers, dates, yes/no, legal/eligibility, years with a tool, notice period, links) must come from `profile.md` or the resume. Never guess these → `Needs you` with the question in "Needs you reason".
 - **Free-text questions** (why this company, cover letter, describe a project, tell us about yourself, etc.) are written by Claude, using only true facts from the resume/`profile.md` plus Luis's sample answers in `profile.md` as a guide, then run through the `/humanize` skill in Luis's voice before submitting. Every question and answer is logged verbatim in "Answers given".
 - Sites requiring a new account or CAPTCHA (e.g. Workday) → `Needs you`.

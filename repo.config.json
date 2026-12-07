@@ -1,0 +1,20 @@
+{
+  "description": "Private dashboard for every job I apply to: one Google Sheet, status board, saved postings, and Claude skills that track and apply for me.",
+  "homepage": "https://jobs.luisgoyone.com",
+  "topics": [
+    "nextjs",
+    "typescript",
+    "google-sheets",
+    "next-auth",
+    "job-search",
+    "dashboard",
+    "claude-code",
+    "portfolio"
+  ],
+  "defaultBranch": "main",
+  "branchProtection": {
+    "requiredChecks": ["checks", "e2e"],
+    "requiredApprovals": 0,
+    "enforceAdmins": true
+  }
+}

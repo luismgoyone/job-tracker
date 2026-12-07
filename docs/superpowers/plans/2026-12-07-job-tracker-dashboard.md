@@ -37,10 +37,12 @@
 ### Task 1: Scaffold repo, tooling, CI, GitHub repo
 
 **Files:**
+
 - Create: `package.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `.prettierrc`, `postcss.config.mjs`, `vitest.config.mts`, `playwright.config.ts`, `.gitignore`, `.env.example`, `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `README.md`, `repo.config.json`, `scripts/sync-repo.sh`, `.github/workflows/ci.yml`, `src/app/layout.tsx`, `src/app/globals.css`
 - Test: `tests/unit/smoke.test.ts`
 
 **Interfaces:**
+
 - Produces: scripts `dev, build, start, lint, typecheck, test, test:e2e, format, format:check, sync-repo` (same commands as Outpost's `package.json`); path alias `@/* → src/*`.
 
 - [ ] **Step 1:** `create-next-app` (TypeScript, Tailwind, App Router, `src/`, pnpm) in `/Users/luis/Documents/Projects/job-tracker` (the folder already holds `docs/`). Pin `packageManager: pnpm@11.1.3`, `engines.node: 24.x`. Add prettier + tailwind plugin, vitest, @playwright/test, zod, next-auth@5.0.0-beta.32, google-auth-library, server-only. Init shadcn the way Outpost's `components.json` does.
@@ -53,10 +55,12 @@
 ### Task 2: Google sign-in, one allowed email
 
 **Files:**
+
 - Create: `src/auth.ts`, `src/proxy.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/app/sign-in/page.tsx`, `src/lib/require-owner.ts`
 - Test: `tests/unit/auth.test.ts`, `tests/e2e/auth.spec.ts`, `tests/e2e/support/env.ts`, `tests/e2e/support/fixtures.ts`
 
 **Interfaces:**
+
 - Produces: `isAllowedEmail(email: unknown, verified: unknown): boolean`; `auth`, `signIn`, `signOut`, `handlers` from `@/auth`; `requireOwner(): Promise<{ email: string }>` (throws/redirects to `/sign-in` otherwise); e2e fixture `test` with `signedIn` page and `signInAs(email)` helper (mints `authjs.session-token` with `next-auth/jwt` `encode`, as `Outpost/tests/e2e/support/fixtures.ts`).
 
 - [ ] **Step 1: Failing unit tests** in `tests/unit/auth.test.ts` with `ALLOWED_EMAIL=luismichaelgoyone@gmail.com`:
@@ -74,10 +78,12 @@
 ### Task 3: Job model and Sheet row mapping (pure)
 
 **Files:**
+
 - Create: `src/lib/jobs/model.ts`, `src/lib/jobs/url.ts`
 - Test: `tests/unit/model.test.ts`, `tests/unit/url.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `STATUSES`, `SOURCES`, `WORK_TYPES`, `APPLIED_BY` (readonly tuples, exact strings from Global Constraints) and types `Status`, `Source`, `WorkType`.
   - `type Job = { id; company; role; location; workType; salary; source; url; status: string; needsYouReason; appliedOn; lastUpdate; appliedBy; answersGiven; notes; description }` — all `string`; `status` is `string` so hand-typed values survive; `isKnownStatus(s): s is Status`.
@@ -108,10 +114,12 @@
 ### Task 4: Sheets client and jobs repository
 
 **Files:**
+
 - Create: `src/lib/sheets/client.ts`, `src/lib/jobs/repo.ts`, `scripts/setup-sheet.ts`
 - Test: `tests/unit/repo.test.ts`, `tests/support/mock-sheets.mts` (shared with e2e)
 
 **Interfaces:**
+
 - Consumes: Task 3 everything.
 - Produces:
   - `sheetsFetch<T>(path: string, init?: RequestInit): Promise<T>` — service-account JWT (scope `https://www.googleapis.com/auth/spreadsheets`), base `SHEETS_API_URL`; throws `SheetsError { status: number }` on non-2xx.
@@ -136,10 +144,12 @@
 ### Task 5: Board page with status counts and status change
 
 **Files:**
+
 - Create: `src/app/page.tsx`, `src/app/error.tsx`, `src/lib/jobs/actions.ts`, `src/components/board.tsx`, `src/components/job-card.tsx`, `src/components/status-select.tsx`, `src/components/app-shell.tsx` (nav: Board · Table · Add job · Sign out)
 - Test: `tests/e2e/board.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `listJobs`, `updateJob`, `requireOwner`, `STATUSES`, `isKnownStatus`.
 - Produces: server action `setStatus(id: string, status: Status): Promise<{ ok: boolean; reason?: string }>` (calls `requireOwner` first, then `updateJob`, then `revalidatePath("/")`); `<JobCard job>` (company · role, source, applied on, links to `/jobs/[id]`); `<StatusSelect id status>` used by Tasks 5 and 6.
 
@@ -157,10 +167,12 @@
 ### Task 6: Table view with filters and search
 
 **Files:**
+
 - Create: `src/app/table/page.tsx`, `src/components/job-table.tsx`, `src/lib/jobs/filter.ts`
 - Test: `tests/unit/filter.test.ts`, `tests/e2e/table.spec.ts`
 
 **Interfaces:**
+
 - Produces: `type JobFilter = { status?: string; source?: string; workType?: string; q?: string }`; `filterJobs(jobs: Job[], f: JobFilter): Job[]` — exact match on the three fields; `q` case-insensitive substring over company, role, location, notes; result sorted by `lastUpdate` desc. Filters live in the URL search params.
 
 - [ ] **Step 1: Failing unit tests**: each filter alone; combined `source=LinkedIn&status=Applied`; `q="acme"` matches `"ACME Corp"`; sort order by `lastUpdate`.
@@ -170,11 +182,13 @@
 ### Task 7: Job detail, editing, and manual add
 
 **Files:**
+
 - Create: `src/app/jobs/[id]/page.tsx`, `src/app/jobs/new/page.tsx`, `src/components/job-form.tsx`
 - Modify: `src/lib/jobs/actions.ts` (add actions)
 - Test: `tests/e2e/job.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `getJob`, `createJob`, `updateJob`, `canonicalUrl`.
 - Produces: server actions `saveJob(id: string, patch: Partial<Omit<Job,"id">>)` and `addJob(form: FormData)` → redirects to `/jobs/<newId>`, or returns `{ error: "duplicate", existingId }`. Both call `requireOwner` first and validate with zod (`url` must be http(s); `company` and `role` required; enums from Task 3).
 
@@ -192,6 +206,7 @@
 Mostly account setup; done in the terminal (`gh`, `vercel`, `gcloud` if installed) or Luis's Chrome signed in as luismichaelgoyone@gmail.com. Never print secrets; pipe them straight into `vercel env add`.
 
 **Files:**
+
 - Modify: `README.md` (setup section listing these steps without values)
 
 - [ ] **Step 1: Sheet.** Create Google Sheet "Job Applications" in luismichaelgoyone@gmail.com's Drive (Google Sheets connector or Chrome). Record its ID.
