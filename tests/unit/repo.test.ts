@@ -164,3 +164,52 @@ describe("ensureTabs", () => {
     expect(state.Applications).toHaveLength(2);
   });
 });
+
+describe("writes touch only what changed", () => {
+  test("changing status leaves every other cell exactly as it was in the Sheet", async () => {
+    const original = row({
+      id: "job_a",
+      status: "Applied",
+      salary: "80000",
+      description: "  padded text  ",
+    });
+    await mock.reset({ Applications: [HEADERS, original], Timeline: [TIMELINE_HEADERS] });
+    await updateJob("job_a", { status: "Interview" });
+    const after = (await mock.state()).Applications[1];
+    const changed = HEADERS.filter((_, i) => after[i] !== original[i]);
+    expect(changed.sort()).toEqual(["Last update", "Status"]);
+  });
+
+  test("a field that wasn't sent is never written", async () => {
+    await mock.reset({
+      Applications: [HEADERS, row({ id: "job_a", status: "Interview", notes: "old" })],
+      Timeline: [TIMELINE_HEADERS],
+    });
+    await updateJob("job_a", { notes: "new" });
+    const [job] = await listJobs();
+    expect(job.status).toBe("Interview");
+    expect(job.notes).toBe("new");
+  });
+});
+
+describe("rows added by hand without an ID", () => {
+  test("get an ID written into the Sheet and show up", async () => {
+    await mock.reset({
+      Applications: [
+        HEADERS,
+        row({ id: "job_a", company: "A" }),
+        row({ company: "Typed by hand" }),
+        [],
+      ],
+      Timeline: [TIMELINE_HEADERS],
+    });
+    const jobs = await listJobs();
+    expect(jobs.map((j) => j.company)).toEqual(["A", "Typed by hand"]);
+    const added = jobs[1];
+    expect(added.id).toMatch(/^job_[a-z0-9]{8}$/);
+    const state = await mock.state();
+    expect(state.Applications[2][0]).toBe(added.id);
+    expect(state.Applications[3] ?? []).toEqual([]);
+    expect((await listJobs())[1].id).toBe(added.id);
+  });
+});

@@ -71,10 +71,27 @@ export function createMockSheets(): Server {
     if (path === "" && req.method === "GET" && !url.pathname.includes(":")) {
       return send(200, { sheets: Object.keys(tabs).map((title) => ({ properties: { title } })) });
     }
-    if (url.pathname.endsWith(":batchUpdate")) {
+    if (url.pathname.endsWith(":batchUpdate") && !url.pathname.endsWith("/values:batchUpdate")) {
       for (const r of body.requests ?? []) {
         const title = r.addSheet?.properties?.title;
         if (title && !tabs[title]) tabs[title] = [];
+      }
+      return send(200, {});
+    }
+
+    if (url.pathname.endsWith("/values:batchUpdate")) {
+      for (const { range, values } of body.data ?? []) {
+        const { tab, row = 1, col = 0 } = parseRange(range);
+        tabs[tab] ??= [];
+        const grid = tabs[tab];
+        (values as string[][]).forEach((cells, i) => {
+          while (grid.length <= row - 1 + i) grid.push([]);
+          const current = grid[row - 1 + i];
+          cells.forEach((cell, j) => {
+            while (current.length < col + j) current.push("");
+            current[col + j] = cell;
+          });
+        });
       }
       return send(200, {});
     }

@@ -17,19 +17,25 @@ export async function setStatus(id: string, status: string): Promise<ActionResul
   return save(id, { status });
 }
 
-const editSchema = z.object({
-  status: z.enum(STATUSES),
-  notes: z.string().max(100_000),
-});
+const editSchema = z
+  .object({
+    status: z.enum(STATUSES).optional(),
+    notes: z.string().max(100_000).optional(),
+  })
+  .strict();
 
-/** Saves the editable fields of the job page. */
+/**
+ * Saves only the fields Luis changed on the job page, so values edited elsewhere since the
+ * page loaded (in the Sheet, or by /track-jobs) are never overwritten.
+ */
 export async function saveJob(
   id: string,
-  patch: { status: string; notes: string },
+  patch: { status?: string; notes?: string },
 ): Promise<ActionResult> {
   await requireOwner();
   const parsed = editSchema.safeParse(patch);
   if (!parsed.success) return { ok: false, reason: "invalid" };
+  if (Object.keys(parsed.data).length === 0) return { ok: true };
   return save(id, parsed.data);
 }
 

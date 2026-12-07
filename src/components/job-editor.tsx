@@ -25,7 +25,10 @@ export function JobEditor({ id, status, notes }: { id: string; status: string; n
         e.preventDefault();
         setMessage(undefined);
         startTransition(async () => {
-          const result = await saveJob(id, { status: draftStatus, notes: draftNotes });
+          const patch: { status?: string; notes?: string } = {};
+          if (draftStatus !== status) patch.status = draftStatus;
+          if (draftNotes !== notes) patch.notes = draftNotes;
+          const result = await saveJob(id, patch);
           setMessage(
             result.ok ? "Saved" : (MESSAGES[result.reason] ?? "Couldn't save. Try again."),
           );

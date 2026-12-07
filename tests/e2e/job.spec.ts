@@ -1,4 +1,4 @@
-import { expect, jobRow, seedSheet, sheetState, test } from "./support/fixtures";
+import { editCell, expect, jobRow, seedSheet, sheetState, test } from "./support/fixtures";
 
 const description = "About the role\nYou will build React apps.\n\nRequirements:\n- 4+ years";
 
@@ -122,4 +122,26 @@ test("a very long description is saved with a truncation marker", async ({ page 
   await page.getByRole("button", { name: "Add job" }).click();
   await expect(page).toHaveURL(/\/jobs\/job_/);
   await expect(page.getByText("[…truncated]")).toBeVisible();
+});
+
+test("saving notes doesn't undo a status change made elsewhere", async ({ page }) => {
+  await page.goto("/jobs/job_detail1");
+  await editCell("job_detail1", "Status", "Interview");
+  await page.getByRole("textbox", { name: "Notes" }).fill("Prep system design");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  const row = (await sheetState()).Applications.find((r) => r[0] === "job_detail1");
+  expect(row?.[8]).toBe("Interview");
+  expect(row?.[14]).toBe("Prep system design");
+});
+
+test("notes can be saved on a job whose status was typed by hand", async ({ page }) => {
+  await editCell("job_detail1", "Status", "interviewing");
+  await page.goto("/jobs/job_detail1");
+  await page.getByRole("textbox", { name: "Notes" }).fill("Call Jane back");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  const row = (await sheetState()).Applications.find((r) => r[0] === "job_detail1");
+  expect(row?.[8]).toBe("interviewing");
+  expect(row?.[14]).toBe("Call Jane back");
 });

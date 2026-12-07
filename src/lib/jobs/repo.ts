@@ -67,12 +67,48 @@ async function appendTimeline(event: TimelineEvent): Promise<void> {
   );
 }
 
+/** One RAW write per cell, so nothing else in the row (formulas, numbers, dates) is touched. */
+async function writeCells(cells: { range: string; value: string }[]): Promise<void> {
+  if (!cells.length) return;
+  await sheetsFetch("/values:batchUpdate", {
+    method: "POST",
+    body: JSON.stringify({
+      valueInputOption: "RAW",
+      data: cells.map((c) => ({ range: c.range, values: [[c.value]] })),
+    }),
+  });
+}
+
+const cell = (tab: string, col: number, sheetRow: number) =>
+  `'${tab}'!${columnLetter(col)}${sheetRow}`;
+
+/**
+ * Reads the Applications tab. Rows Luis typed in by hand without an ID get one written into
+ * the Sheet, so they show up and can be edited like any other job.
+ */
+async function readApplications(): Promise<string[][]> {
+  const values = await readTab(APPLICATIONS);
+  const idCol = (values[0] ?? []).findIndex((h) => String(h).trim() === "ID");
+  if (idCol < 0) return values;
+  const fills: { range: string; value: string }[] = [];
+  values.forEach((row, i) => {
+    if (i === 0 || String(row[idCol] ?? "").trim()) return;
+    if (!row.some((v) => String(v ?? "").trim())) return;
+    const id = newJobId();
+    while (row.length <= idCol) row.push("");
+    row[idCol] = id;
+    fills.push({ range: cell(APPLICATIONS, idCol, i + 1), value: id });
+  });
+  await writeCells(fills);
+  return values;
+}
+
 export async function listJobs(): Promise<Job[]> {
-  return parseApplications(await readTab(APPLICATIONS));
+  return parseApplications(await readApplications());
 }
 
 export async function getJob(id: string): Promise<{ job: Job; timeline: TimelineEvent[] } | null> {
-  const [applications, timeline] = await Promise.all([readTab(APPLICATIONS), readTab(TIMELINE)]);
+  const [applications, timeline] = await Promise.all([readApplications(), readTab(TIMELINE)]);
   const job = parseApplications(applications).find((j) => j.id === id);
   if (!job) return null;
   const events = parseTimeline(timeline)
@@ -114,41 +150,44 @@ export async function createJob(input: Omit<Job, "id" | "lastUpdate">): Promise<
 
 export type UpdateResult = { ok: true; job: Job } | { ok: false; reason: "not-found" };
 
-/** Re-reads the tab and finds the row by ID at write time, so hand edits and re-sorts are safe. */
+/**
+ * Re-reads the tab and finds the row by ID at write time, so hand edits and re-sorts are safe.
+ * Only the fields in `patch` that actually differ (plus Last update) are written.
+ */
 export async function updateJob(
   id: string,
   patch: Partial<Omit<Job, "id">>,
 ): Promise<UpdateResult> {
   const values = await readTab(APPLICATIONS);
-  const headers = values[0] ?? [];
-  const idCol = headers.findIndex((h) => String(h).trim() === "ID");
+  const headers = (values[0] ?? []).map((h) => String(h).trim());
+  const idCol = headers.indexOf("ID");
   const rowIndex =
     idCol < 0 ? -1 : values.findIndex((r, i) => i > 0 && String(r[idCol] ?? "").trim() === id);
   if (rowIndex < 0) return { ok: false, reason: "not-found" };
 
-  const [current] = parseApplications([headers, values[rowIndex]]);
-  const job: Job = { ...current, ...patch, id, lastUpdate: today() };
-  for (const key of ["description", "answersGiven", "notes"] as const)
-    job[key] = clampCell(job[key]);
-  if (patch.url !== undefined) job.url = canonicalUrl(patch.url);
+  const [current] = parseApplications([values[0], values[rowIndex]]);
+  const next: Partial<Job> = { ...patch };
+  for (const key of ["description", "answersGiven", "notes"] as const) {
+    if (next[key] !== undefined) next[key] = clampCell(next[key]);
+  }
+  if (next.url !== undefined) next.url = canonicalUrl(next.url);
 
-  // Keep cells under columns we don't know about (e.g. a hand-added "Recruiter" column).
-  const known = toRow(job, headers);
-  const cells = headers.map((h, i) =>
-    APPLICATION_COLUMNS.some((c) => c.header === String(h).trim())
-      ? known[i]
-      : String(values[rowIndex][i] ?? ""),
+  const changed = (Object.keys(next) as (keyof Job)[]).filter(
+    (k) => k !== "id" && next[k] !== current[k],
   );
+  const job: Job = { ...current, ...next, id, lastUpdate: today() };
   const sheetRow = rowIndex + 1;
-  await sheetsFetch(
-    `/values/${range(APPLICATIONS, `A${sheetRow}:${columnLetter(headers.length - 1)}${sheetRow}`)}?valueInputOption=RAW`,
-    { method: "PUT", body: JSON.stringify({ values: [cells] }) },
-  );
-  if (patch.status !== undefined && patch.status !== current.status) {
+  const cells = [...changed, "lastUpdate" as const].flatMap((key) => {
+    const header = APPLICATION_COLUMNS.find((c) => c.key === key)?.header;
+    const col = header ? headers.indexOf(header) : -1;
+    return col < 0 ? [] : [{ range: cell(APPLICATIONS, col, sheetRow), value: job[key] }];
+  });
+  await writeCells(cells);
+  if (changed.includes("status")) {
     await appendTimeline({
       jobId: id,
       date: today(),
-      event: `Status → ${patch.status}`,
+      event: `Status → ${job.status}`,
       source: "Dashboard",
     });
   }
