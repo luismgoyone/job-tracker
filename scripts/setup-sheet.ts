@@ -6,8 +6,14 @@
  */
 import { loadEnvConfig } from "@next/env";
 
-loadEnvConfig(process.cwd());
+async function main() {
+  loadEnvConfig(process.cwd());
+  const { ensureTabs } = await import("../src/lib/jobs/repo");
+  await ensureTabs();
+  console.log("✓ Applications and Timeline tabs are ready");
+}
 
-const { ensureTabs } = await import("../src/lib/jobs/repo");
-await ensureTabs();
-console.log("✓ Applications and Timeline tabs are ready");
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
