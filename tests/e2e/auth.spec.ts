@@ -15,7 +15,7 @@ test("the owner's session opens the dashboard", async ({ page, signInAs }) => {
   await signInAs();
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Job Tracker" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
 
 test("a session for any other email is refused", async ({ page, signInAs }) => {

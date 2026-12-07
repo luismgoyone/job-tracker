@@ -32,6 +32,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
+      command: "node tests/support/mock-sheets.mts",
+      url: `${mockSheetsUrl}/health`,
+      env: { MOCK_SHEETS_PORT: String(E2E.mockSheetsPort) },
+      reuseExistingServer: false,
+    },
+    {
       // CI runs the production build; locally the dev server is faster.
       command: process.env.CI
         ? `pnpm start --port ${E2E.appPort}`
