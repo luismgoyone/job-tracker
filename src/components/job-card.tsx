@@ -6,7 +6,7 @@ import { StatusSelect } from "./status-select";
 
 export function JobCard({ job }: { job: Job }) {
   return (
-    <li className="space-y-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
+    <li className="space-y-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-xs dark:border-neutral-700 dark:bg-neutral-800">
       <Link href={`/jobs/${job.id}`} className="block hover:underline">
         <span className="block text-sm font-medium">{job.company || "(no company)"}</span>
         <span className="block text-xs text-neutral-600 dark:text-neutral-400">{job.role}</span>
@@ -15,7 +15,7 @@ export function JobCard({ job }: { job: Job }) {
         {job.source && <span>{job.source}</span>}
         {job.appliedOn && <span>Applied {job.appliedOn}</span>}
         {!isKnownStatus(job.status) && (
-          <span className="rounded bg-neutral-200 px-1 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+          <span className="rounded bg-neutral-200 px-1 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-300">
             {job.status || "(no status)"}
           </span>
         )}

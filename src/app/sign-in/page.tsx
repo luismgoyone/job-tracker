@@ -7,7 +7,7 @@ type Props = { searchParams: Promise<{ error?: string; callbackUrl?: string }> }
 export default function SignInPage({ searchParams }: Props) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6 rounded-xl border border-neutral-200 p-8 dark:border-neutral-800">
+      <div className="w-full max-w-sm space-y-6 rounded-xl border border-neutral-200 p-8 dark:border-neutral-700">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold">Job Tracker</h1>
           <p className="text-sm text-neutral-500">

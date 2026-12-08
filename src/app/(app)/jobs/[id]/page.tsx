@@ -77,7 +77,7 @@ async function JobData({ params }: Props) {
           {job.description ? (
             <div
               data-description
-              className="rounded-lg border border-neutral-200 p-4 text-sm leading-relaxed whitespace-pre-wrap dark:border-neutral-800"
+              className="rounded-lg border border-neutral-200 p-4 text-sm leading-relaxed whitespace-pre-wrap dark:border-neutral-700"
             >
               {job.description}
             </div>
@@ -90,7 +90,7 @@ async function JobData({ params }: Props) {
             <h2 id="answers" className="text-sm font-semibold">
               Answers given
             </h2>
-            <div className="rounded-lg border border-neutral-200 p-4 text-sm whitespace-pre-wrap dark:border-neutral-800">
+            <div className="rounded-lg border border-neutral-200 p-4 text-sm whitespace-pre-wrap dark:border-neutral-700">
               {job.answersGiven}
             </div>
           </section>
@@ -105,7 +105,7 @@ async function JobData({ params }: Props) {
           {timeline.length ? (
             <ol
               aria-label="Timeline"
-              className="space-y-2 border-l border-neutral-200 pl-4 text-sm dark:border-neutral-800"
+              className="space-y-2 border-l border-neutral-200 pl-4 text-sm dark:border-neutral-700"
             >
               {timeline.map((e, i) => (
                 <li key={i}>

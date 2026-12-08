@@ -15,7 +15,7 @@ export function groupByStatus(jobs: Job[]): Map<string, Job[]> {
 export function Board({ jobs }: { jobs: Job[] }) {
   if (jobs.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-neutral-300 p-10 text-center dark:border-neutral-700">
+      <div className="rounded-lg border border-dashed border-neutral-300 p-10 text-center dark:border-neutral-600">
         <p className="font-medium">No jobs yet</p>
         <p className="mt-1 text-sm text-neutral-500">
           Jobs appear here as you apply, or{" "}
@@ -36,7 +36,7 @@ export function Board({ jobs }: { jobs: Job[] }) {
           status === OTHER && list.length === 0 ? null : (
             <li
               key={status}
-              className="rounded-full border border-neutral-200 px-3 py-1 text-xs dark:border-neutral-800"
+              className="rounded-full border border-neutral-200 px-3 py-1 text-xs dark:border-neutral-700"
             >
               {status} <span className="font-semibold tabular-nums">{list.length}</span>
             </li>
@@ -50,7 +50,7 @@ export function Board({ jobs }: { jobs: Job[] }) {
             <section
               key={status}
               aria-labelledby={headingId}
-              className="w-64 shrink-0 rounded-xl bg-neutral-100 p-2 dark:bg-neutral-900/50"
+              className="w-64 shrink-0 rounded-xl bg-neutral-100 p-2 dark:bg-neutral-700/40"
             >
               <div className="flex items-baseline justify-between px-1 pb-2">
                 <h2

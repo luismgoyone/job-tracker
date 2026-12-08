@@ -12,7 +12,7 @@ const SELECTS = [
 ] as const;
 
 const field =
-  "rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900";
+  "rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800";
 
 /** Filters live in the URL, so a filtered view can be bookmarked or reloaded. */
 export function TableFilters() {
