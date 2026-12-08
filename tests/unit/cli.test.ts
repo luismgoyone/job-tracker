@@ -194,6 +194,76 @@ describe("pnpm jobs apply rules", () => {
     });
   });
 
+  test("salary judges a range by its top and asks for the midpoint, in the posted currency and period", async () => {
+    // NZD 110k–160k a year at ₱36/NZD → ₱330k–₱480k a month
+    const { out } = await run(
+      "salary",
+      "--min-amount",
+      "110000",
+      "--amount",
+      "160000",
+      "--period",
+      "year",
+      "--rate",
+      "36",
+      "--work-type",
+      "Full-time",
+    );
+    expect(out).toMatchObject({ monthlyPhp: 480000, ok: true, askMonthlyPhp: 405000, ask: 135000 });
+  });
+
+  test("salary asks the floor in PHP when no pay is posted, and gives an hourly ask to 2 decimals", async () => {
+    expect((await run("salary", "--work-type", "Contract")).out).toMatchObject({
+      askMonthlyPhp: 70000,
+      ask: null,
+    });
+    const { out } = await run(
+      "salary",
+      "--amount",
+      "10",
+      "--period",
+      "hour",
+      "--rate",
+      "58",
+      "--work-type",
+      "Contract",
+    );
+    // $10/h = ₱92,800/month: one figure, above the floor → ask it back
+    expect(out).toMatchObject({ askMonthlyPhp: 92800, ask: 10 });
+  });
+
+  test("salary gives no ask when the pay fails the rule", async () => {
+    const { out } = await run(
+      "salary",
+      "--amount",
+      "40000",
+      "--period",
+      "month",
+      "--rate",
+      "1",
+      "--work-type",
+      "Full-time",
+    );
+    expect(out).toMatchObject({ ok: false, askMonthlyPhp: null, ask: null });
+  });
+
+  test("salary rejects a low end above the top", async () => {
+    const { code } = await run(
+      "salary",
+      "--min-amount",
+      "9",
+      "--amount",
+      "5",
+      "--period",
+      "hour",
+      "--rate",
+      "58",
+      "--work-type",
+      "Contract",
+    );
+    expect(code).toBe(2);
+  });
+
   test("salary rejects a bad period", async () => {
     expect(
       (

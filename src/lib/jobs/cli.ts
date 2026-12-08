@@ -11,6 +11,7 @@ import { z } from "zod";
 import { emptyJob, STATUSES, type Job } from "./model";
 import { addEvent, createJob, listJobs, today, updateJob } from "./repo";
 import {
+  askingPay,
   DAILY_CAP,
   matchJob,
   remainingToday,
@@ -31,7 +32,7 @@ export const USAGE = `usage: pnpm jobs <command>
   event <id> --event E --source S
   ghost [--days 30]
   state get <key> | state set <key> <value>
-  salary [--amount N --period hour|month|year --rate PHP_PER_UNIT] --work-type W
+  salary [[--min-amount LOW] --amount TOP --period hour|month|year --rate PHP_PER_UNIT] --work-type W
   cap`;
 
 export type Deps = { stateDir?: string };
@@ -125,6 +126,7 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
         force: { type: "boolean" },
         days: { type: "string" },
         amount: { type: "string" },
+        "min-amount": { type: "string" },
         period: { type: "string" },
         rate: { type: "string" },
         "work-type": { type: "string" },
@@ -238,7 +240,14 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
     }
     case "salary": {
       const workType = opt["work-type"] ?? "";
-      if (opt.amount === undefined) return { monthlyPhp: null, ...salaryDecision(workType, null) };
+      if (opt.amount === undefined) {
+        return {
+          monthlyPhp: null,
+          ...salaryDecision(workType, null),
+          askMonthlyPhp: askingPay(workType, null),
+          ask: null,
+        };
+      }
       const amount = Number(opt.amount);
       const rate = Number(opt.rate);
       const period = opt.period as PayPeriod;
@@ -247,8 +256,25 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
       }
       if (!(amount > 0) || !(rate > 0))
         throw new UsageError("--amount and --rate must be positive");
+      const low = opt["min-amount"] === undefined ? null : Number(opt["min-amount"]);
+      if (low !== null && !(low > 0 && low <= amount)) {
+        throw new UsageError("--min-amount must be positive and not above --amount");
+      }
+      // A range is judged by its top figure.
       const monthlyPhp = toMonthlyPhp(amount, period, rate);
-      return { monthlyPhp, ...salaryDecision(workType, monthlyPhp) };
+      const decision = salaryDecision(workType, monthlyPhp);
+      if (!decision.ok) return { monthlyPhp, ...decision, askMonthlyPhp: null, ask: null };
+      const askMonthlyPhp = askingPay(workType, {
+        low: low === null ? null : toMonthlyPhp(low, period, rate),
+        top: monthlyPhp,
+      });
+      // Back into the posting's currency and period, for the form.
+      const perMonth = askMonthlyPhp / rate;
+      const ask =
+        period === "hour"
+          ? Math.round((perMonth / 160) * 100) / 100
+          : Math.round(period === "year" ? perMonth * 12 : perMonth);
+      return { monthlyPhp, ...decision, askMonthlyPhp, ask };
     }
     case "cap":
       return { remaining: remainingToday(await listJobs(), today()), cap: DAILY_CAP };

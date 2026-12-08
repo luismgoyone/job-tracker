@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { emptyJob, type Job } from "@/lib/jobs/model";
 import {
+  askingPay,
   matchJob,
   remainingToday,
   salaryDecision,
@@ -112,6 +113,25 @@ describe("salary", () => {
     ["Contract", null, true],
   ] as const)("%s at %s → ok %s", (workType, monthly, ok) => {
     expect(salaryDecision(workType, monthly).ok).toBe(ok);
+  });
+});
+
+describe("askingPay", () => {
+  test.each([
+    // [workType, range (PHP/month) or null, ask]
+    ["Contract", { low: 60_000, top: 100_000 }, 80_000], // midpoint
+    ["Contract", { low: 50_000, top: 80_000 }, 70_000], // midpoint under the floor, top reaches it
+    ["Contract", { low: 50_000, top: 60_000 }, 60_000], // top under the floor: ask the top
+    ["Part-time", { low: null, top: 90_000 }, 90_000], // one figure
+    ["Contract", { low: null, top: 55_000 }, 55_000], // one figure under the floor
+    ["Contract", null, 70_000], // no pay posted
+    ["Full-time", { low: 370_000, top: 550_000 }, 460_000],
+    ["Full-time", { low: 90_000, top: 150_000 }, 140_000],
+    ["Full-time", { low: 80_000, top: 100_000 }, 100_000],
+    ["Full-time", null, 140_000],
+    ["", null, 140_000],
+  ] as const)("%s %j → asks ₱%s", (workType, range, ask) => {
+    expect(askingPay(workType, range)).toBe(ask);
   });
 });
 
