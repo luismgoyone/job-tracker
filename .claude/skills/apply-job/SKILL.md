@@ -30,9 +30,9 @@ Search LinkedIn, Wellfound, Indeed and JobStreet with the profile's roles and st
 For each candidate, before spending time on it:
 
 - Must be **remote** (not hybrid, not onsite), and mid/senior in one of the profile's roles.
-- Company not on the blocklist (compare loosely: "Acme Inc." = "Acme").
+- Company not on the blocklist (compare loosely: "Acme Inc." = "Acme"). Recruitment agencies, staffing firms and talent marketplaces that post on behalf of a client ("recruiting on behalf of a client", "we place you with") count as blocklisted: apply only to the company that will employ Luis directly.
 - `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
-- Pay (if posted): `pnpm -s jobs salary [--min-amount <low>] --amount <top> --period hour|month|year --rate <PHP per unit> --work-type "Full-time|Part-time|Contract"`. A range → `--min-amount` is its low end and `--amount` its top (the rule judges the top); one figure → `--amount` only. PHP pay → `--rate 1`. Get the day's rate for foreign currency with a quick web search ("USD to PHP today") once per run and reuse it. No pay posted → `pnpm -s jobs salary --work-type <type>` (always ok). `ok: false` → skip. Keep the result: its `ask` / `askMonthlyPhp` is the pay to ask for (step 3).
+- Pay (if posted): `pnpm -s jobs salary [--min-amount <low>] --amount <top> --period hour|month|year --rate <PHP per unit> --work-type "Full-time|Part-time|Contract"`. A range → `--min-amount` is its low end and `--amount` its top (the rule judges the top); one figure → `--amount` only. PHP pay → `--rate 1`. Get the day's rate for foreign currency with a quick web search ("USD to PHP today") once per run and reuse it. No pay posted → `pnpm -s jobs salary --work-type <type>` (always ok). `ok: false` → skip. **Equity only** (shares instead of cash salary, e.g. "equity-only", "no salary") → skip without running the command; salary plus equity is judged on the cash part as usual. Keep the result: its `ask` / `askMonthlyPhp` is the pay to ask for (step 3).
 
 Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason) for the summary; **don't add skipped search results to the Sheet**.
 
@@ -57,7 +57,7 @@ In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothi
      ```
      with `company, role, location, workType, salary` (as posted), `source`, `url`, `status: "Applied"`, `appliedBy: "Claude"`, `description` (the posting text), and `answersGiven`: every question and the exact answer submitted, as
      `Q: <question>\nA: <answer>\n\n` — free-text answers verbatim, after /humanize.
-   - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. Close the form without submitting.
+   - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. **Leave the form open** in its own tab with every answerable field filled, and don't submit: Luis finishes the rest (bot or human checks, questions only he can answer) and submits it himself (Luis, 2026-12-08). Say which tab it is in the summary.
    - The `--json` value must be valid JSON on one line: escape quotes, newlines as `\n`. For long text write the JSON to a temp file in the scratchpad and pass `--json "$(cat <file>)"`, then delete the file.
 6. **Pace.** Wait 2–5 minutes (vary it) before starting the next application. Re-run `pnpm -s jobs cap` before each one; stop at 0.
 
@@ -80,4 +80,4 @@ If profile TODOs blocked any job, list them at the end so Luis can fill them onc
 - Never exceed the daily cap; never rush (2–5 minutes between applications).
 - Never create accounts, solve CAPTCHAs, enter passwords or verification codes — that's Needs you.
 - If a `pnpm -s jobs` command exits non-zero, stop and show Luis the error.
-- Close the tabs you opened when done.
+- Close the tabs you opened when done, except Needs-you forms left open for Luis.
