@@ -86,6 +86,7 @@ describe("pnpm jobs", () => {
         company: "Acme",
         role: "Frontend Engineer",
         status: "Interview",
+        lastUpdate: "2026-12-01",
         url: "https://www.linkedin.com/jobs/view/111",
       },
     });

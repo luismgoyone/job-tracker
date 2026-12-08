@@ -78,6 +78,7 @@ const summary = (j: Job) => ({
   role: j.role,
   status: j.status,
   url: j.url,
+  lastUpdate: j.lastUpdate,
 });
 
 const withoutLongFields = (j: Job) => {
