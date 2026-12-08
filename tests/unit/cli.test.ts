@@ -194,6 +194,34 @@ describe("pnpm jobs apply rules", () => {
     });
   });
 
+  test("salary judges full-time against $1,500 at --usd-rate", async () => {
+    const salary = (amount: string) =>
+      run(
+        "salary",
+        "--amount",
+        amount,
+        "--period",
+        "month",
+        "--rate",
+        "64.16",
+        "--usd-rate",
+        "64.16",
+        "--work-type",
+        "Full-time",
+      );
+    expect((await salary("1250")).out).toMatchObject({ ok: false, ask: null });
+    expect((await salary("1500")).out).toMatchObject({ ok: true, ask: 1500 });
+    // no pay posted: ask $2,300 in pesos at the day's rate
+    expect(
+      (await run("salary", "--work-type", "Full-time", "--usd-rate", "64.16")).out,
+    ).toMatchObject({ ok: true, askMonthlyPhp: 147_568 });
+  });
+
+  test("salary rejects a bad --usd-rate", async () => {
+    const { code } = await run("salary", "--work-type", "Full-time", "--usd-rate", "abc");
+    expect(code).toBe(2);
+  });
+
   test("salary judges a range by its top and asks for the midpoint, in the posted currency and period", async () => {
     // NZD 110k–160k a year at ₱36/NZD → ₱330k–₱480k a month
     const { out } = await run(

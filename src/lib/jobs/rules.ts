@@ -82,28 +82,37 @@ export function toMonthlyPhp(amount: number, period: PayPeriod, phpPerUnit: numb
   return Math.round(monthly * phpPerUnit);
 }
 
-export const FULL_TIME_MIN = 80_000;
+/** Full-time pay is set in US dollars and judged at the day's USD→PHP rate. */
+export const FULL_TIME_MIN_USD = 1_500;
+export const ASK_FLOOR_FULL_TIME_USD = 2_300;
+/** Used only when no USD rate is given: the USD figures at ₱64. */
+export const FALLBACK_USD_RATE = 64;
 export const CONTRACT_MIN = 50_000;
+
+const usdToPhp = (usd: number, usdRate?: number) =>
+  Math.round(usd * (usdRate ?? FALLBACK_USD_RATE));
+const isContract = (workType: string) => workType === "Contract" || workType === "Part-time";
 
 /** Luis's salary rule. No salary listed is never a reason to skip. */
 export function salaryDecision(
   workType: string,
   monthlyPhp: number | null,
+  usdRate?: number,
 ): { ok: boolean; reason: string } {
   if (monthlyPhp === null) return { ok: true, reason: "No salary listed" };
-  const contract = workType === "Contract" || workType === "Part-time";
-  const min = contract ? CONTRACT_MIN : FULL_TIME_MIN;
+  const contract = isContract(workType);
+  const min = contract ? CONTRACT_MIN : usdToPhp(FULL_TIME_MIN_USD, usdRate);
   const kind = contract ? workType : "Full-time";
+  const pay = `₱${monthlyPhp.toLocaleString("en-US")}/month`;
+  const bar = contract
+    ? `₱${min.toLocaleString("en-US")}`
+    : `$${FULL_TIME_MIN_USD.toLocaleString("en-US")} (₱${min.toLocaleString("en-US")})`;
   return monthlyPhp >= min
-    ? { ok: true, reason: `${kind} at ₱${monthlyPhp.toLocaleString("en-US")}/month` }
-    : {
-        ok: false,
-        reason: `${kind} at ₱${monthlyPhp.toLocaleString("en-US")}/month is below ₱${min.toLocaleString("en-US")}`,
-      };
+    ? { ok: true, reason: `${kind} at ${pay}` }
+    : { ok: false, reason: `${kind} at ${pay} is below ${bar}` };
 }
 
-/** What Luis asks for at least: ₱140k/month full-time, ₱70k/month contract or part-time. */
-export const ASK_FLOOR_FULL_TIME = 140_000;
+/** What Luis asks for at least: $2,300/month full-time, ₱70k/month contract or part-time. */
 export const ASK_FLOOR_CONTRACT = 70_000;
 
 /**
@@ -114,9 +123,11 @@ export const ASK_FLOOR_CONTRACT = 70_000;
 export function askingPay(
   workType: string,
   range: { low: number | null; top: number } | null,
+  usdRate?: number,
 ): number {
-  const contract = workType === "Contract" || workType === "Part-time";
-  const floor = contract ? ASK_FLOOR_CONTRACT : ASK_FLOOR_FULL_TIME;
+  const floor = isContract(workType)
+    ? ASK_FLOOR_CONTRACT
+    : usdToPhp(ASK_FLOOR_FULL_TIME_USD, usdRate);
   if (!range) return floor;
   const mid = range.low === null ? range.top : Math.round((range.low + range.top) / 2);
   return range.top >= floor ? Math.max(mid, floor) : range.top;

@@ -103,9 +103,10 @@ describe("salary", () => {
 
   test.each([
     ["Full-time", 232_000, true],
-    ["Full-time", 80_000, true],
-    ["Full-time", 75_000, false],
-    ["", 75_000, false],
+    ["Full-time", 96_000, true], // $1,500 at ₱64, the fallback when no USD rate is given
+    ["Full-time", 95_999, false],
+    ["Full-time", 80_000, false],
+    ["", 80_000, false],
     ["Contract", 55_000, true],
     ["Contract", 50_000, true],
     ["Part-time", 45_000, false],
@@ -113,6 +114,17 @@ describe("salary", () => {
     ["Contract", null, true],
   ] as const)("%s at %s → ok %s", (workType, monthly, ok) => {
     expect(salaryDecision(workType, monthly).ok).toBe(ok);
+  });
+
+  test("full-time needs $1,500/month at the day's USD rate", () => {
+    // $1,500 × ₱64.16 = ₱96,240
+    expect(salaryDecision("Full-time", 96_240, 64.16).ok).toBe(true);
+    expect(salaryDecision("Full-time", 96_239, 64.16).ok).toBe(false);
+    expect(salaryDecision("Full-time", 96_239, 64.16).reason).toContain("$1,500");
+    // a weaker peso lowers the bar in pesos, not in dollars
+    expect(salaryDecision("Full-time", 95_250, 63.5).ok).toBe(true);
+    // contract minimum is unchanged
+    expect(salaryDecision("Contract", 50_000, 64.16).ok).toBe(true);
   });
 });
 
@@ -126,12 +138,21 @@ describe("askingPay", () => {
     ["Contract", { low: null, top: 55_000 }, 55_000], // one figure under the floor
     ["Contract", null, 70_000], // no pay posted
     ["Full-time", { low: 370_000, top: 550_000 }, 460_000],
-    ["Full-time", { low: 90_000, top: 150_000 }, 140_000],
+    ["Full-time", { low: 90_000, top: 150_000 }, 147_200], // $2,300 at ₱64, the fallback
+    ["Full-time", { low: 90_000, top: 140_000 }, 140_000], // top under the ask floor: ask the top
     ["Full-time", { low: 80_000, top: 100_000 }, 100_000],
-    ["Full-time", null, 140_000],
-    ["", null, 140_000],
+    ["Full-time", null, 147_200],
+    ["", null, 147_200],
   ] as const)("%s %j → asks ₱%s", (workType, range, ask) => {
     expect(askingPay(workType, range)).toBe(ask);
+  });
+
+  test("full-time asks at least $2,300/month at the day's USD rate", () => {
+    // $2,300 × ₱64.16 = ₱147,568
+    expect(askingPay("Full-time", null, 64.16)).toBe(147_568);
+    expect(askingPay("Full-time", { low: 100_000, top: 200_000 }, 64.16)).toBe(150_000);
+    expect(askingPay("Full-time", { low: 100_000, top: 160_000 }, 64.16)).toBe(147_568);
+    expect(askingPay("Contract", null, 64.16)).toBe(70_000);
   });
 });
 
