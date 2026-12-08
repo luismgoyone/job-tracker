@@ -157,7 +157,7 @@ describe("askingPay", () => {
 });
 
 describe("remainingToday", () => {
-  test("counts only today's Claude applications against the cap of 15", () => {
+  test("counts only today's Claude applications against the cap of 25", () => {
     const jobs = [
       job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Applied" }),
       job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Interview" }),
@@ -165,7 +165,7 @@ describe("remainingToday", () => {
       job({ appliedBy: "Luis", appliedOn: "2026-12-08", status: "Applied" }),
       job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Needs you" }),
     ];
-    expect(remainingToday(jobs, "2026-12-08")).toBe(13);
+    expect(remainingToday(jobs, "2026-12-08")).toBe(23);
     expect(remainingToday([], "2026-12-08", 15)).toBe(15);
   });
 });

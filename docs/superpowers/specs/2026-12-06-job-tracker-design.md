@@ -127,7 +127,7 @@ Guardrails:
 - **Factual questions** (numbers, dates, yes/no, legal/eligibility, years with a tool, notice period, links) must come from `profile.md` or the resume. Never guess these → `Needs you` with the question in "Needs you reason".
 - **Free-text questions** (why this company, cover letter, describe a project, tell us about yourself, etc.) are written by Claude, using only true facts from the resume/`profile.md` plus Luis's sample answers in `profile.md` as a guide, then run through the `/humanize` skill in Luis's voice before submitting. Every question and answer is logged verbatim in "Answers given".
 - Sites requiring a new account or CAPTCHA (e.g. Workday) → `Needs you`.
-- Human pace between applications; hard cap 15 submissions per day across runs.
+- Human pace between applications; hard cap 25 submissions per day across runs (raised from 15, Luis, 2026-12-08).
 - Stop if not signed in as the expected account.
 
 ## Build order

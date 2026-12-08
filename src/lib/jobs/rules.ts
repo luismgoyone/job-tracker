@@ -133,7 +133,7 @@ export function askingPay(
   return range.top >= floor ? Math.max(mid, floor) : range.top;
 }
 
-export const DAILY_CAP = 15;
+export const DAILY_CAP = 25;
 
 /** Submissions Claude may still make today (Manila date); "Needs you" rows weren't submitted. */
 export function remainingToday(jobs: Job[], today: string, cap = DAILY_CAP): number {

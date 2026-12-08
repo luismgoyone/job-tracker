@@ -1,6 +1,6 @@
 ---
 name: apply-job
-description: Apply to jobs for Luis through his signed-in Chrome, unattended, and log every application to his job Sheet. Use when Luis says /apply-job, "/apply-job <url>" (apply to that posting), "/apply-job <N>" (find and apply to N aligned jobs; bare /apply-job = 5), or "apply to some jobs for me". Answers factual questions only from profile.md and the resume, writes free-text answers from true facts and runs them through /humanize, marks anything it can't answer as "Needs you", and never exceeds 15 submissions a day. Run from the job-tracker repo.
+description: Apply to jobs for Luis through his signed-in Chrome, unattended, and log every application to his job Sheet. Use when Luis says /apply-job, "/apply-job <url>" (apply to that posting), "/apply-job <N>" (find and apply to N aligned jobs; bare /apply-job = 5), or "apply to some jobs for me". Answers factual questions only from profile.md and the resume, writes free-text answers from true facts and runs them through /humanize, marks anything it can't answer as "Needs you", and never exceeds 25 submissions a day. Run from the job-tracker repo.
 ---
 
 # /apply-job — apply for Luis, log everything
@@ -17,7 +17,7 @@ The Sheet changes **only** through `pnpm -s jobs <command>` from the repo root (
 ## 1. Before anything
 
 1. **Account check.** In a new Chrome tab open `https://mail.google.com/mail/u/0/` and confirm the account is **luismichaelgoyone@gmail.com**. Then on each job site you use, confirm you're signed in as Luis (his name/photo in the site's account menu). Not signed in → don't sign in for him; skip that site and say so. If no site is usable, stop.
-2. **Cap.** `pnpm -s jobs cap` → `remaining`. If 0, stop: "Daily cap of 15 reached." The run applies to at most `remaining` jobs.
+2. **Cap.** `pnpm -s jobs cap` → `remaining`. If 0, stop: "Daily cap of 25 reached." The run applies to at most `remaining` jobs.
 3. **Mode.**
    - `/apply-job <url>` → one job, that URL.
    - `/apply-job <N>` → find N jobs (N = min(N, remaining)).
@@ -67,7 +67,7 @@ In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothi
 Applied (3): Acme — Senior Frontend Engineer (USD, remote worldwide) · …
 Needs you (1): Beta — Full-stack Engineer — "Notice period in days?" not in profile
 Skipped (4): Gamma — hybrid · Delta — ₱70,000/month full-time · …
-Cap: 12 of 15 left today.
+Cap: 22 of 25 left today.
 ```
 
 If profile TODOs blocked any job, list them at the end so Luis can fill them once.
