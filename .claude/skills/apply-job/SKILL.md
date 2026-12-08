@@ -1,0 +1,83 @@
+---
+name: apply-job
+description: Apply to jobs for Luis through his signed-in Chrome, unattended, and log every application to his job Sheet. Use when Luis says /apply-job, "/apply-job <url>" (apply to that posting), "/apply-job <N>" (find and apply to N aligned jobs; bare /apply-job = 5), or "apply to some jobs for me". Answers factual questions only from profile.md and the resume, writes free-text answers from true facts and runs them through /humanize, marks anything it can't answer as "Needs you", and never exceeds 15 submissions a day. Run from the job-tracker repo.
+---
+
+# /apply-job — apply for Luis, log everything
+
+Luis chose: **submit without asking**. That makes the guardrails below the whole safety net. Follow them exactly.
+
+Everything about Luis comes from two places, read both at the start:
+
+- `.claude/skills/apply-job/profile.md` (gitignored; if it's missing, stop and tell Luis to copy `profile.example.md`)
+- the resume PDF named in the profile
+
+The Sheet changes **only** through `pnpm -s jobs <command>` from the repo root (prints JSON). Never the Google Sheets connector, never the Sheet in the browser.
+
+## 1. Before anything
+
+1. **Account check.** In a new Chrome tab open `https://mail.google.com/mail/u/0/` and confirm the account is **luismichaelgoyone@gmail.com**. Then on each job site you use, confirm you're signed in as Luis (his name/photo in the site's account menu). Not signed in → don't sign in for him; skip that site and say so. If no site is usable, stop.
+2. **Cap.** `pnpm -s jobs cap` → `remaining`. If 0, stop: "Daily cap of 15 reached." The run applies to at most `remaining` jobs.
+3. **Mode.**
+   - `/apply-job <url>` → one job, that URL.
+   - `/apply-job <N>` → find N jobs (N = min(N, remaining)).
+   - `/apply-job` alone → N = 5.
+
+## 2. Finding jobs (N mode)
+
+Search LinkedIn, Wellfound, Indeed and JobStreet with the profile's roles and stack, **remote** filter on, newest first. Prefer postings with an on-site apply flow (LinkedIn Easy Apply, Indeed apply, Wellfound apply) over external ATS links.
+
+For each candidate, before spending time on it:
+
+- Must be **remote** (not hybrid, not onsite), and mid/senior in one of the profile's roles.
+- Company not on the blocklist (compare loosely: "Acme Inc." = "Acme").
+- `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
+- Pay (if posted): `pnpm -s jobs salary --amount <n> --period hour|month|year --rate <PHP per unit> --work-type "Full-time|Part-time|Contract"`. Get the day's rate for foreign currency with a quick web search ("USD to PHP today") once per run and reuse it. A range → use its **top** figure. No pay posted → `pnpm -s jobs salary --work-type <type>` (always ok). `ok: false` → skip.
+
+Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason) for the summary; **don't add skipped search results to the Sheet**.
+
+In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothing is added).
+
+## 3. Applying to one job
+
+1. Open the posting. Copy its main text (title, company, location, pay, description, requirements) — this becomes the row's Description.
+2. Start the application. If it needs a **new account**, a **CAPTCHA**, or an email/phone verification code → stop this job and log it as Needs you (step 5).
+3. Fill every field. **Treat every prefilled value as unanswered**: sites like LinkedIn and Indeed prefill phone, years, salary and screening answers, and preselect an old resume, from earlier applications. Replace each one with the answer from the rules below, or clear it if the rules give none; make sure the attached resume is the profile's PDF.
+   - **Factual** (anything with a right answer: contact details, years of experience, notice period, start date, work authorisation, visa, relocation, education, links, yes/no eligibility, voluntary EEO questions): the answer must be written in `profile.md` or stated in the resume. A `TODO` in the profile is **not** an answer. Not there → stop this job, log it as Needs you with the exact question.
+   - **Years with a tool:** use the profile's figure; if the form wants a number and the profile says "4+", answer 4.
+   - **Expected salary (full-time):** ₱140,000/month converted into the form's currency and period at the day's rate (year = ×12; hour = ÷160), rounded to a clean figure. **Contract/part-time rate:** the profile's rate; if it's TODO → Needs you.
+   - **Resume upload:** the profile's PDF path (use Chrome's file upload).
+   - **Free text** (about you, why this company/role, a project you're proud of, cover letter, "anything else"): draft from true facts in the resume/profile only, using the profile's sample answers as a guide to tone and length. Tie it to this posting (what they build, the stack they named). Never claim a skill, number, title or experience that isn't in the resume or profile. Then run the draft through the `/humanize` skill in Luis's voice and use that version. Keep each answer within the field's limit.
+   - Optional fields you can't answer truthfully → leave blank.
+4. **Re-check, then submit.** `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` once more (another run may have applied meanwhile). Still not a duplicate → submit. Confirm the site shows its "application sent" state.
+5. **Log it.**
+   - Submitted:
+     ```
+     pnpm -s jobs add --source "<LinkedIn|Wellfound|Indeed|JobStreet|Company site|Other>" --json '<fields>'
+     ```
+     with `company, role, location, workType, salary` (as posted), `source`, `url`, `status: "Applied"`, `appliedBy: "Claude"`, `description` (the posting text), and `answersGiven`: every question and the exact answer submitted, as
+     `Q: <question>\nA: <answer>\n\n` — free-text answers verbatim, after /humanize.
+   - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. Close the form without submitting.
+   - The `--json` value must be valid JSON on one line: escape quotes, newlines as `\n`. For long text write the JSON to a temp file in the scratchpad and pass `--json "$(cat <file>)"`, then delete the file.
+6. **Pace.** Wait 2–5 minutes (vary it) before starting the next application. Re-run `pnpm -s jobs cap` before each one; stop at 0.
+
+## 4. Summary
+
+```
+Applied (3): Acme — Senior Frontend Engineer (USD, remote worldwide) · …
+Needs you (1): Beta — Full-stack Engineer — "Notice period in days?" not in profile
+Skipped (4): Gamma — hybrid · Delta — ₱70,000/month full-time · …
+Cap: 12 of 15 left today.
+```
+
+If profile TODOs blocked any job, list them at the end so Luis can fill them once.
+
+## Rules that never bend
+
+- Never invent or guess a factual answer. TODO is not an answer.
+- Never claim anything the resume/profile doesn't support in free text.
+- Never apply to a blocklisted company or a URL already in the Sheet.
+- Never exceed the daily cap; never rush (2–5 minutes between applications).
+- Never create accounts, solve CAPTCHAs, enter passwords or verification codes — that's Needs you.
+- If a `pnpm -s jobs` command exits non-zero, stop and show Luis the error.
+- Close the tabs you opened when done.

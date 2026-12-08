@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "setup-sheet": "tsx scripts/setup-sheet.ts",
-    "sync-repo": "bash scripts/sync-repo.sh"
+    "sync-repo": "bash scripts/sync-repo.sh",
+    "jobs": "tsx scripts/jobs.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

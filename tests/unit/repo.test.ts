@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { createJob, ensureTabs, getJob, listJobs, updateJob } from "@/lib/jobs/repo";
+import { addEvent, createJob, ensureTabs, getJob, listJobs, updateJob } from "@/lib/jobs/repo";
 import { APPLICATION_COLUMNS, emptyJob, TIMELINE_HEADERS, toRow, type Job } from "@/lib/jobs/model";
 import { SheetsError } from "@/lib/sheets/client";
 
@@ -211,5 +211,51 @@ describe("rows added by hand without an ID", () => {
     expect(state.Applications[2][0]).toBe(added.id);
     expect(state.Applications[3] ?? []).toEqual([]);
     expect((await listJobs())[1].id).toBe(added.id);
+  });
+});
+
+describe("timeline source and events for the skills", () => {
+  const seeded = async () =>
+    mock.reset({
+      Applications: [
+        HEADERS,
+        row({ id: "job_a", company: "A", status: "Applied", lastUpdate: "2026-01-01" }),
+      ],
+      Timeline: [TIMELINE_HEADERS],
+    });
+
+  test("createJob logs 'Added' with the given source", async () => {
+    const result = await createJob(input(), { source: "Gmail" });
+    expect(result.ok).toBe(true);
+    const state = await mock.state();
+    expect(state.Timeline[1].slice(2)).toEqual(["Added", "Gmail"]);
+  });
+
+  test("updateJob logs the given event text and source instead of 'Status → X · Dashboard'", async () => {
+    await seeded();
+    await updateJob(
+      "job_a",
+      { status: "Interview" },
+      { source: "Gmail", event: "Interview invite" },
+    );
+    const state = await mock.state();
+    expect(state.Timeline[1].slice(2)).toEqual(["Interview invite", "Gmail"]);
+  });
+
+  test("addEvent appends one timeline row and bumps Last update", async () => {
+    await seeded();
+    expect(await addEvent("job_a", "Recruiter replied", "Gmail")).toEqual({ ok: true });
+    const state = await mock.state();
+    expect(state.Timeline.slice(1).map((r: string[]) => r.slice(2))).toEqual([
+      ["Recruiter replied", "Gmail"],
+    ]);
+    const [job] = await listJobs();
+    expect(job.lastUpdate).not.toBe("2026-01-01");
+  });
+
+  test("addEvent on a missing job reports not ok and writes nothing", async () => {
+    await seeded();
+    expect(await addEvent("job_missing", "x", "Gmail")).toEqual({ ok: false });
+    expect((await mock.state()).Timeline).toHaveLength(1);
   });
 });

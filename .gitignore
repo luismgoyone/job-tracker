@@ -38,3 +38,6 @@ pnpm-debug.log*
 
 # plan workspaces
 .superpowers/
+
+# local state for pnpm jobs (last /track-jobs run)
+.state/

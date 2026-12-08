@@ -123,7 +123,12 @@ export async function getJob(id: string): Promise<{ job: Job; timeline: Timeline
 export type CreateResult =
   { ok: true; job: Job } | { ok: false; reason: "duplicate"; existingId: string };
 
-export async function createJob(input: Omit<Job, "id" | "lastUpdate">): Promise<CreateResult> {
+export type EventOptions = { source?: string; event?: string };
+
+export async function createJob(
+  input: Omit<Job, "id" | "lastUpdate">,
+  opts: { source?: string } = {},
+): Promise<CreateResult> {
   const values = await readTab(APPLICATIONS);
   const url = canonicalUrl(input.url);
   if (url) {
@@ -144,7 +149,12 @@ export async function createJob(input: Omit<Job, "id" | "lastUpdate">): Promise<
     `/values/${range(APPLICATIONS, "A:A")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     { method: "POST", body: JSON.stringify({ values: [toRow(job, headers)] }) },
   );
-  await appendTimeline({ jobId: job.id, date: today(), event: "Added", source: "Dashboard" });
+  await appendTimeline({
+    jobId: job.id,
+    date: today(),
+    event: "Added",
+    source: opts.source ?? "Dashboard",
+  });
   return { ok: true, job };
 }
 
@@ -154,15 +164,21 @@ export type UpdateResult = { ok: true; job: Job } | { ok: false; reason: "not-fo
  * Re-reads the tab and finds the row by ID at write time, so hand edits and re-sorts are safe.
  * Only the fields in `patch` that actually differ (plus Last update) are written.
  */
-export async function updateJob(
-  id: string,
-  patch: Partial<Omit<Job, "id">>,
-): Promise<UpdateResult> {
-  const values = await readTab(APPLICATIONS);
+function findRow(values: string[][], id: string): { headers: string[]; rowIndex: number } {
   const headers = (values[0] ?? []).map((h) => String(h).trim());
   const idCol = headers.indexOf("ID");
   const rowIndex =
     idCol < 0 ? -1 : values.findIndex((r, i) => i > 0 && String(r[idCol] ?? "").trim() === id);
+  return { headers, rowIndex };
+}
+
+export async function updateJob(
+  id: string,
+  patch: Partial<Omit<Job, "id">>,
+  opts: EventOptions = {},
+): Promise<UpdateResult> {
+  const values = await readTab(APPLICATIONS);
+  const { headers, rowIndex } = findRow(values, id);
   if (rowIndex < 0) return { ok: false, reason: "not-found" };
 
   const [current] = parseApplications([values[0], values[rowIndex]]);
@@ -187,9 +203,25 @@ export async function updateJob(
     await appendTimeline({
       jobId: id,
       date: today(),
-      event: `Status → ${job.status}`,
-      source: "Dashboard",
+      event: opts.event ?? `Status → ${job.status}`,
+      source: opts.source ?? "Dashboard",
     });
   }
   return { ok: true, job };
+}
+
+/** Logs a timeline event for a job without changing its fields (other than Last update). */
+export async function addEvent(
+  id: string,
+  event: string,
+  source: string,
+): Promise<{ ok: boolean }> {
+  const values = await readTab(APPLICATIONS);
+  const { headers, rowIndex } = findRow(values, id);
+  if (rowIndex < 0) return { ok: false };
+  const col = headers.indexOf("Last update");
+  if (col >= 0)
+    await writeCells([{ range: cell(APPLICATIONS, col, rowIndex + 1), value: today() }]);
+  await appendTimeline({ jobId: id, date: today(), event, source });
+  return { ok: true };
 }
