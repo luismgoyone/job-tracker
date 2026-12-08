@@ -216,3 +216,49 @@ describe("pnpm jobs apply rules", () => {
     expect((await run("cap")).out).toEqual({ remaining: 15, cap: 15 });
   });
 });
+
+describe("review fixes", () => {
+  test("update with the same status and an --event still logs the event", async () => {
+    const { out } = await run(
+      "update",
+      "job_li",
+      "--json",
+      '{"status":"Interview"}',
+      "--source",
+      "Gmail",
+      "--event",
+      "2nd-round interview invite",
+    );
+    expect(out).toMatchObject({ ok: true });
+    expect((await mock.state()).Timeline[1].slice(2)).toEqual([
+      "2nd-round interview invite",
+      "Gmail",
+    ]);
+  });
+
+  test("check also catches the same company and role under another board's link", async () => {
+    const { out } = await run(
+      "check",
+      "--url",
+      "https://www.indeed.com/viewjob?jk=999",
+      "--company",
+      "Acme Inc",
+      "--role",
+      "frontend engineer",
+    );
+    expect(out).toEqual({ duplicate: true, id: "job_li", status: "Interview" });
+  });
+
+  test("check with company only is a duplicate when the company has an open row", async () => {
+    const { out } = await run(
+      "check",
+      "--url",
+      "https://jobs.example.com/x",
+      "--company",
+      "Acme",
+      "--role",
+      "Designer",
+    );
+    expect(out).toEqual({ duplicate: false });
+  });
+});

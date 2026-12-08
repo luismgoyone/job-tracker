@@ -14,14 +14,17 @@ const RANK: Partial<Record<Status, number>> = {
   Offer: 4,
 };
 const ALWAYS_REACHABLE: Status[] = ["Rejected", "Withdrawn"];
-const REOPENABLE: Status[] = ["Ghosted", "Rejected", "Withdrawn"];
+const CLOSED: Status[] = ["Rejected", "Withdrawn"];
 
-/** "backwards" means an email would move the row to an earlier stage: report it, don't apply it. */
+/**
+ * "backwards" means an email would move the row to an earlier stage: report it, don't apply it.
+ * Ghosted reopens to anything (any later email). Rejected/Withdrawn reopen only to Screening or
+ * later — a recruiter coming back — never to Applied (a re-read confirmation).
+ */
 export function statusChange(from: string, to: Status): "ok" | "same" | "backwards" {
   if (from === to) return "same";
-  if (!isKnownStatus(from) || REOPENABLE.includes(from) || ALWAYS_REACHABLE.includes(to)) {
-    return "ok";
-  }
+  if (!isKnownStatus(from) || from === "Ghosted" || ALWAYS_REACHABLE.includes(to)) return "ok";
+  if (CLOSED.includes(from)) return (RANK[to] ?? 0) >= RANK.Screening! ? "ok" : "backwards";
   const a = RANK[from];
   const b = RANK[to];
   if (a === undefined || b === undefined) return "ok";

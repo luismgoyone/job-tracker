@@ -24,6 +24,10 @@ describe("statusChange", () => {
     ["Ghosted", "Screening", "ok"],
     ["Ghosted", "Applied", "ok"],
     ["Rejected", "Interview", "ok"],
+    ["Rejected", "Screening", "ok"],
+    ["Rejected", "Applied", "backwards"],
+    ["Withdrawn", "Applied", "backwards"],
+    ["Rejected", "Ghosted", "backwards"],
     ["Applied", "Applied", "same"],
     ["Waiting on reference", "Applied", "ok"],
   ] as const)("%s → %s is %s", (from, to, expected) => {

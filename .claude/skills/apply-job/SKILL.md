@@ -31,7 +31,7 @@ For each candidate, before spending time on it:
 
 - Must be **remote** (not hybrid, not onsite), and mid/senior in one of the profile's roles.
 - Company not on the blocklist (compare loosely: "Acme Inc." = "Acme").
-- `pnpm -s jobs check --url "<posting url>"` → `duplicate: true` means already in the Sheet: skip.
+- `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
 - Pay (if posted): `pnpm -s jobs salary --amount <n> --period hour|month|year --rate <PHP per unit> --work-type "Full-time|Part-time|Contract"`. Get the day's rate for foreign currency with a quick web search ("USD to PHP today") once per run and reuse it. A range → use its **top** figure. No pay posted → `pnpm -s jobs salary --work-type <type>` (always ok). `ok: false` → skip.
 
 Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason) for the summary; **don't add skipped search results to the Sheet**.
@@ -42,14 +42,14 @@ In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothi
 
 1. Open the posting. Copy its main text (title, company, location, pay, description, requirements) — this becomes the row's Description.
 2. Start the application. If it needs a **new account**, a **CAPTCHA**, or an email/phone verification code → stop this job and log it as Needs you (step 5).
-3. Fill every field:
+3. Fill every field. **Treat every prefilled value as unanswered**: sites like LinkedIn and Indeed prefill phone, years, salary and screening answers, and preselect an old resume, from earlier applications. Replace each one with the answer from the rules below, or clear it if the rules give none; make sure the attached resume is the profile's PDF.
    - **Factual** (anything with a right answer: contact details, years of experience, notice period, start date, work authorisation, visa, relocation, education, links, yes/no eligibility, voluntary EEO questions): the answer must be written in `profile.md` or stated in the resume. A `TODO` in the profile is **not** an answer. Not there → stop this job, log it as Needs you with the exact question.
    - **Years with a tool:** use the profile's figure; if the form wants a number and the profile says "4+", answer 4.
    - **Expected salary (full-time):** ₱140,000/month converted into the form's currency and period at the day's rate (year = ×12; hour = ÷160), rounded to a clean figure. **Contract/part-time rate:** the profile's rate; if it's TODO → Needs you.
    - **Resume upload:** the profile's PDF path (use Chrome's file upload).
    - **Free text** (about you, why this company/role, a project you're proud of, cover letter, "anything else"): draft from true facts in the resume/profile only, using the profile's sample answers as a guide to tone and length. Tie it to this posting (what they build, the stack they named). Never claim a skill, number, title or experience that isn't in the resume or profile. Then run the draft through the `/humanize` skill in Luis's voice and use that version. Keep each answer within the field's limit.
    - Optional fields you can't answer truthfully → leave blank.
-4. **Re-check, then submit.** `pnpm -s jobs check --url "<url>"` once more (another run may have applied meanwhile). Still not a duplicate → submit. Confirm the site shows its "application sent" state.
+4. **Re-check, then submit.** `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` once more (another run may have applied meanwhile). Still not a duplicate → submit. Confirm the site shows its "application sent" state.
 5. **Log it.**
    - Submitted:
      ```

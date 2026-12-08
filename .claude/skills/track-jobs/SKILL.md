@@ -17,16 +17,20 @@ Open a new Chrome tab at `https://mail.google.com/mail/u/0/#inbox` and read the 
 
 `pnpm -s jobs state get lastTrackRun` → a date `YYYY-MM-DD`, or `null`.
 
-- `null` (first run): use **today**. No backfill of older applications.
-- Otherwise use that date (inclusive; re-reading one day is harmless, see "already logged" below).
+- `null` (first run): `D` = **today**. No backfill of older applications.
+- Otherwise `D` = **the day before** that date. Gmail reads `after:` dates in US Pacific time, so starting a day early makes sure nothing between runs is missed. Re-reading is harmless because of the handled-email check below.
 
-Search in Gmail's search box, with `D` = the date as `YYYY/MM/DD`:
+Search in Gmail's search box, with `D` as `YYYY/MM/DD`:
 
 ```
 after:D (application OR applied OR "applying" OR interview OR assessment OR "coding challenge" OR offer OR unfortunately OR "not moving forward" OR "next steps" OR recruiter)
 ```
 
 Skip job alerts, "jobs you may like", newsletters, and Luis's own sent mail. If the results run to several pages, go through all of them.
+
+**Work through the emails oldest first** (Gmail lists newest first, so start from the bottom of the last page). A same-day confirmation and rejection must land in that order.
+
+**Handled-email check.** Each email gets a key: `msg:<thread id from the URL after #search/…/ or #inbox/>:<the email's sent time as shown, e.g. 2026-12-08T09:14>`. Before acting on an email, `pnpm -s jobs state get <key>`; anything but `null` → already handled, skip it. After acting on it (including "Needs a look"), `pnpm -s jobs state set <key> 1`.
 
 ## 3. Each email
 
@@ -49,18 +53,16 @@ pnpm -s jobs match --company "<company>" [--role "<role as written>"] [--url "<p
 
 - `{ "match": … }` → update it (below).
 - `{ "ambiguous": [...] }` → change nothing; list it under **Needs a look** with the email subject and the candidate rows.
-- `{ "none": true }` with a role → try once more without `--role` (titles in emails often differ). One match → use it; otherwise treat as none.
-- `{ "none": true }` and the email is a **confirmation** → add the job:
+- `{ "none": true }` → before adding anything, `pnpm -s jobs list` and look for an open row whose company is the same or nearly the same ("Acme" vs "Acme Technologies"). If there is one, change nothing and put it under **Needs a look** ("confirmation for Acme Technologies — Backend Engineer; Sheet has Acme — Frontend Engineer"). Never fall back to a company-only match: a different role is a different job.
+- `{ "none": true }`, no similar company, and the email is a **confirmation** → add the job:
   ```
   pnpm -s jobs add --source Gmail --json '{"company":"…","role":"…","status":"Applied","appliedBy":"Luis","appliedOn":"<email date YYYY-MM-DD>","source":"<LinkedIn|Wellfound|Indeed|JobStreet|Company site|Other>","url":"<link if any>"}'
   ```
-  Same for an Interview/Offer/Rejection email about a job not in the Sheet: add it with that status, and note it in the summary.
-- `{ "none": true }` otherwise → **Needs a look**.
+- `{ "none": true }` otherwise (Interview/Offer/Rejection/other for a job not in the Sheet) → **Needs a look**; don't add it.
 
 **Updating a matched row:**
 
-- Already handled by an earlier run? Skip the email if the row's Last update is on or after the email's date **and** either its status already equals the new status or the email changes no status.
-- New status:
+- New status (also when the row is already at that status: the event is still logged):
   ```
   pnpm -s jobs update <id> --source Gmail --event "<event text>" --json '{"status":"<new status>"}'
   ```

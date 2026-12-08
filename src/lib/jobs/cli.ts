@@ -25,7 +25,7 @@ import { canonicalUrl } from "./url";
 export const USAGE = `usage: pnpm jobs <command>
   list [--status S] [--full]
   match --company C [--role R] [--url U]
-  check --url U
+  check --url U [--company C --role R]
   add --json '<fields>' [--source S]
   update <id> --json '<fields>' [--source S] [--event E] [--force]
   event <id> --event E --source S
@@ -153,8 +153,15 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
     }
     case "check": {
       if (!opt.url) throw new UsageError("check needs --url");
+      const jobs = await listJobs();
       const url = canonicalUrl(opt.url);
-      const found = (await listJobs()).find((j) => j.url && canonicalUrl(j.url) === url);
+      let found = jobs.find((j) => j.url && canonicalUrl(j.url) === url);
+      // The same job on another board (or the company site) has a different link.
+      if (!found && opt.company && opt.role) {
+        const result = matchJob(jobs, { company: opt.company, role: opt.role });
+        if ("match" in result) found = result.match;
+        else if ("ambiguous" in result) found = result.ambiguous[0];
+      }
       return found ? { duplicate: true, id: found.id, status: found.status } : { duplicate: false };
     }
     case "add": {
@@ -179,6 +186,16 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
           return { ok: false, reason: "backwards", from: current.status, to: patch.status };
         }
         if (change === "same") delete patch.status;
+      }
+      if (patch.status === undefined && opt.event) {
+        // Same stage again (e.g. a 2nd-round invite): keep the event on the timeline.
+        const rest = { ...patch };
+        if (Object.keys(rest).length) {
+          const r = await updateJob(id, rest, { source: opt.source ?? "Claude" });
+          if (!r.ok) return r;
+        }
+        const e = await addEvent(id, opt.event, opt.source ?? "Claude");
+        return e.ok ? { ok: true } : { ok: false, reason: "not-found" };
       }
       return updateJob(id, patch, { source: opt.source ?? "Claude", event: opt.event });
     }
