@@ -102,6 +102,26 @@ export function salaryDecision(
       };
 }
 
+/** What Luis asks for at least: ₱140k/month full-time, ₱70k/month contract or part-time. */
+export const ASK_FLOOR_FULL_TIME = 140_000;
+export const ASK_FLOOR_CONTRACT = 70_000;
+
+/**
+ * The pay to ask for, in PHP/month. A posted range → its midpoint, raised to Luis's floor but
+ * never above the posted top (asking above their range gets filtered). One figure counts as a
+ * range of one. No pay posted → the floor. Call only when salaryDecision passed.
+ */
+export function askingPay(
+  workType: string,
+  range: { low: number | null; top: number } | null,
+): number {
+  const contract = workType === "Contract" || workType === "Part-time";
+  const floor = contract ? ASK_FLOOR_CONTRACT : ASK_FLOOR_FULL_TIME;
+  if (!range) return floor;
+  const mid = range.low === null ? range.top : Math.round((range.low + range.top) / 2);
+  return range.top >= floor ? Math.max(mid, floor) : range.top;
+}
+
 export const DAILY_CAP = 15;
 
 /** Submissions Claude may still make today (Manila date); "Needs you" rows weren't submitted. */
