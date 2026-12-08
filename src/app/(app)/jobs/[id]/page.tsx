@@ -35,7 +35,10 @@ async function JobData({ params }: Props) {
     ["Work type", job.workType],
     ["Location", job.location],
     ["Salary (as posted)", job.salary],
-    ["Applied on", job.appliedOn],
+    [
+      job.status === "Needs you" || job.status === "Saved" ? "Added on" : "Applied on",
+      job.appliedOn,
+    ],
     ["Applied by", job.appliedBy],
     ["Last update", job.lastUpdate],
   ].filter(([, v]) => v);
@@ -66,7 +69,7 @@ async function JobData({ params }: Props) {
           ))}
         </dl>
         {job.status === "Needs you" && job.needsYouReason && (
-          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm [overflow-wrap:anywhere] text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
             Needs you: {job.needsYouReason}
           </p>
         )}

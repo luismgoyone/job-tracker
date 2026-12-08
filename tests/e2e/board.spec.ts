@@ -123,3 +123,43 @@ test("a card links to the job's page", async ({ page }) => {
     "/jobs/job_applied1",
   );
 });
+
+test("a Needs you card keeps a long reason inside the card and doesn't claim it was applied", async ({
+  page,
+}) => {
+  const url =
+    "https://freeaccinsighttherapysolutions.zohorecruit.com/jobs/Careers/702024000008863005/Full-Stack-Developer-PH";
+  await seedSheet([
+    jobRow({
+      id: "job_needsyou1",
+      company: "Insight",
+      role: "Full-Stack Developer",
+      source: "LinkedIn",
+      status: "Needs you",
+      appliedOn: "2026-12-08",
+      needsYouReason: `Form requires a postal code, a cover letter file and an assessment step. ${"More detail. ".repeat(20)}Apply at ${url}`,
+    }),
+  ]);
+  await page.goto("/");
+  const column = page.getByRole("region", { name: "Needs you" });
+  const card = column.getByRole("listitem").filter({ hasText: "Insight" });
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText("Applied 2026-12-08");
+  await expect(card).toContainText("Added 2026-12-08");
+
+  const reason = card.getByText(/Form requires a postal code/);
+  const cardBox = (await card.boundingBox())!;
+  const reasonBox = (await reason.boundingBox())!;
+  expect(reasonBox.x + reasonBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+  expect(reasonBox.height).toBeLessThan(80); // clamped to a few lines
+  // The full reason stays one click away.
+  await expect(reason).toHaveAttribute("title", /Apply at https:/);
+
+  await card.getByRole("link", { name: /Insight/ }).click();
+  await expect(page.getByText("Added on")).toBeVisible();
+  await expect(page.getByText("Applied on")).toHaveCount(0);
+  const box = page.getByText(/^Needs you: Form requires/);
+  const main = (await page.locator("article").boundingBox())!;
+  const b = (await box.boundingBox())!;
+  expect(b.x + b.width).toBeLessThanOrEqual(main.x + main.width);
+});
