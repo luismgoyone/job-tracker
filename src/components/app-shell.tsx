@@ -13,7 +13,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <RefreshOnFocus />
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
+      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-700 dark:bg-[#1c1c1f]/90">
         <div className="mx-auto flex h-12 max-w-[1600px] items-center gap-6 px-4">
           <Link href="/" className="text-sm font-semibold tracking-tight">
             Job Tracker

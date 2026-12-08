@@ -35,7 +35,7 @@ export function StatusSelect({
             if (!result.ok) setError(MESSAGES[result.reason] ?? "Couldn't save. Try again.");
           });
         }}
-        className="w-full rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900"
+        className="w-full rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs disabled:opacity-60 dark:border-neutral-600 dark:bg-neutral-800"
       >
         {!isKnownStatus(status) && <option value={status}>{status || "(blank)"}</option>}
         {STATUSES.map((s) => (

@@ -7,7 +7,7 @@ import { addJob, type AddJobState } from "@/lib/jobs/actions";
 import { SOURCES, STATUSES, WORK_TYPES } from "@/lib/jobs/model";
 
 const field =
-  "w-full rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900";
+  "w-full rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800";
 
 function Field({
   label,
