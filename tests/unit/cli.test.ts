@@ -172,3 +172,46 @@ describe("pnpm jobs", () => {
     expect(String((out as { error: string }).error)).toMatch(/usage/i);
   });
 });
+
+describe("pnpm jobs apply rules", () => {
+  test("salary converts and decides", async () => {
+    const { out } = await run(
+      "salary",
+      "--amount",
+      "25",
+      "--period",
+      "hour",
+      "--rate",
+      "58",
+      "--work-type",
+      "Full-time",
+    );
+    expect(out).toMatchObject({ monthlyPhp: 232000, ok: true });
+    expect((await run("salary", "--work-type", "Contract")).out).toMatchObject({
+      monthlyPhp: null,
+      ok: true,
+    });
+  });
+
+  test("salary rejects a bad period", async () => {
+    expect(
+      (
+        await run(
+          "salary",
+          "--amount",
+          "5",
+          "--period",
+          "week",
+          "--rate",
+          "1",
+          "--work-type",
+          "Contract",
+        )
+      ).code,
+    ).toBe(2);
+  });
+
+  test("cap reports what is left today", async () => {
+    expect((await run("cap")).out).toEqual({ remaining: 15, cap: 15 });
+  });
+});

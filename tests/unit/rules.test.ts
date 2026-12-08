@@ -1,7 +1,14 @@
 import { describe, expect, test } from "vitest";
 
 import { emptyJob, type Job } from "@/lib/jobs/model";
-import { matchJob, staleApplied, statusChange } from "@/lib/jobs/rules";
+import {
+  matchJob,
+  remainingToday,
+  salaryDecision,
+  staleApplied,
+  statusChange,
+  toMonthlyPhp,
+} from "@/lib/jobs/rules";
 
 const job = (over: Partial<Job>): Job => ({ ...emptyJob(), id: "job_x", ...over });
 
@@ -79,5 +86,41 @@ describe("staleApplied", () => {
       job({ id: "none", status: "Applied", lastUpdate: "" }),
     ];
     expect(staleApplied(jobs, today).map((j) => j.id)).toEqual(["a30", "s40"]);
+  });
+});
+
+describe("salary", () => {
+  test("hourly pay is converted at 160 hours a month, yearly divided by 12", () => {
+    expect(toMonthlyPhp(25, "hour", 58)).toBe(232_000);
+    expect(toMonthlyPhp(1_200_000, "year", 1)).toBe(100_000);
+    expect(toMonthlyPhp(90_000, "month", 1)).toBe(90_000);
+  });
+
+  test.each([
+    ["Full-time", 232_000, true],
+    ["Full-time", 80_000, true],
+    ["Full-time", 75_000, false],
+    ["", 75_000, false],
+    ["Contract", 55_000, true],
+    ["Contract", 50_000, true],
+    ["Part-time", 45_000, false],
+    ["Full-time", null, true],
+    ["Contract", null, true],
+  ] as const)("%s at %s → ok %s", (workType, monthly, ok) => {
+    expect(salaryDecision(workType, monthly).ok).toBe(ok);
+  });
+});
+
+describe("remainingToday", () => {
+  test("counts only today's Claude applications against the cap of 15", () => {
+    const jobs = [
+      job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Applied" }),
+      job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Interview" }),
+      job({ appliedBy: "Claude", appliedOn: "2026-12-07", status: "Applied" }),
+      job({ appliedBy: "Luis", appliedOn: "2026-12-08", status: "Applied" }),
+      job({ appliedBy: "Claude", appliedOn: "2026-12-08", status: "Needs you" }),
+    ];
+    expect(remainingToday(jobs, "2026-12-08")).toBe(13);
+    expect(remainingToday([], "2026-12-08", 15)).toBe(15);
   });
 });

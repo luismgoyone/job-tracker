@@ -70,3 +70,41 @@ export function staleApplied(jobs: Job[], today: string, days = 30): Job[] {
     return !Number.isNaN(last) && now - last >= days * DAY;
   });
 }
+
+export type PayPeriod = "hour" | "month" | "year";
+
+/** Converts posted pay to PHP per month: hourly × 160 hours, yearly ÷ 12. */
+export function toMonthlyPhp(amount: number, period: PayPeriod, phpPerUnit: number): number {
+  const monthly = period === "hour" ? amount * 160 : period === "year" ? amount / 12 : amount;
+  return Math.round(monthly * phpPerUnit);
+}
+
+export const FULL_TIME_MIN = 80_000;
+export const CONTRACT_MIN = 50_000;
+
+/** Luis's salary rule. No salary listed is never a reason to skip. */
+export function salaryDecision(
+  workType: string,
+  monthlyPhp: number | null,
+): { ok: boolean; reason: string } {
+  if (monthlyPhp === null) return { ok: true, reason: "No salary listed" };
+  const contract = workType === "Contract" || workType === "Part-time";
+  const min = contract ? CONTRACT_MIN : FULL_TIME_MIN;
+  const kind = contract ? workType : "Full-time";
+  return monthlyPhp >= min
+    ? { ok: true, reason: `${kind} at ₱${monthlyPhp.toLocaleString("en-US")}/month` }
+    : {
+        ok: false,
+        reason: `${kind} at ₱${monthlyPhp.toLocaleString("en-US")}/month is below ₱${min.toLocaleString("en-US")}`,
+      };
+}
+
+export const DAILY_CAP = 15;
+
+/** Submissions Claude may still make today (Manila date); "Needs you" rows weren't submitted. */
+export function remainingToday(jobs: Job[], today: string, cap = DAILY_CAP): number {
+  const used = jobs.filter(
+    (j) => j.appliedBy === "Claude" && j.appliedOn === today && j.status !== "Needs you",
+  ).length;
+  return Math.max(0, cap - used);
+}

@@ -10,7 +10,16 @@ import { z } from "zod";
 
 import { emptyJob, STATUSES, type Job } from "./model";
 import { addEvent, createJob, listJobs, today, updateJob } from "./repo";
-import { matchJob, staleApplied, statusChange } from "./rules";
+import {
+  DAILY_CAP,
+  matchJob,
+  remainingToday,
+  salaryDecision,
+  staleApplied,
+  statusChange,
+  toMonthlyPhp,
+  type PayPeriod,
+} from "./rules";
 import { canonicalUrl } from "./url";
 
 export const USAGE = `usage: pnpm jobs <command>
@@ -21,7 +30,9 @@ export const USAGE = `usage: pnpm jobs <command>
   update <id> --json '<fields>' [--source S] [--event E] [--force]
   event <id> --event E --source S
   ghost [--days 30]
-  state get <key> | state set <key> <value>`;
+  state get <key> | state set <key> <value>
+  salary [--amount N --period hour|month|year --rate PHP_PER_UNIT] --work-type W
+  cap`;
 
 export type Deps = { stateDir?: string };
 export type Result = { code: number; out: unknown };
@@ -112,6 +123,10 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
         event: { type: "string" },
         force: { type: "boolean" },
         days: { type: "string" },
+        amount: { type: "string" },
+        period: { type: "string" },
+        rate: { type: "string" },
+        "work-type": { type: "string" },
       },
     });
   } catch (error) {
@@ -203,6 +218,22 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
       await writeFile(join(dir, "jobs.json"), JSON.stringify(state, null, 2) + "\n");
       return { ok: true };
     }
+    case "salary": {
+      const workType = opt["work-type"] ?? "";
+      if (opt.amount === undefined) return { monthlyPhp: null, ...salaryDecision(workType, null) };
+      const amount = Number(opt.amount);
+      const rate = Number(opt.rate);
+      const period = opt.period as PayPeriod;
+      if (!["hour", "month", "year"].includes(period)) {
+        throw new UsageError("--period must be hour, month or year");
+      }
+      if (!(amount > 0) || !(rate > 0))
+        throw new UsageError("--amount and --rate must be positive");
+      const monthlyPhp = toMonthlyPhp(amount, period, rate);
+      return { monthlyPhp, ...salaryDecision(workType, monthlyPhp) };
+    }
+    case "cap":
+      return { remaining: remainingToday(await listJobs(), today()), cap: DAILY_CAP };
     default:
       throw new UsageError(command ? `unknown command "${command}"` : "no command given");
   }
