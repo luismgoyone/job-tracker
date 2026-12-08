@@ -23,7 +23,7 @@ Open a new Chrome tab at `https://mail.google.com/mail/u/0/#inbox` and read the 
 Search in Gmail's search box, with `D` = the date as `YYYY/MM/DD`:
 
 ```
-after:D -category:promotions (application OR applied OR "applying" OR interview OR assessment OR "coding challenge" OR offer OR unfortunately OR "not moving forward" OR "next steps" OR recruiter)
+after:D (application OR applied OR "applying" OR interview OR assessment OR "coding challenge" OR offer OR unfortunately OR "not moving forward" OR "next steps" OR recruiter)
 ```
 
 Skip job alerts, "jobs you may like", newsletters, and Luis's own sent mail. If the results run to several pages, go through all of them.
