@@ -32,7 +32,7 @@ export const USAGE = `usage: pnpm jobs <command>
   event <id> --event E --source S
   ghost [--days 30]
   state get <key> | state set <key> <value>
-  salary [[--min-amount LOW] --amount TOP --period hour|month|year --rate PHP_PER_UNIT] --work-type W
+  salary [[--min-amount LOW] --amount TOP --period hour|month|year --rate PHP_PER_UNIT] [--usd-rate PHP_PER_USD] --work-type W
   cap`;
 
 export type Deps = { stateDir?: string };
@@ -129,6 +129,7 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
         "min-amount": { type: "string" },
         period: { type: "string" },
         rate: { type: "string" },
+        "usd-rate": { type: "string" },
         "work-type": { type: "string" },
       },
     });
@@ -240,11 +241,15 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
     }
     case "salary": {
       const workType = opt["work-type"] ?? "";
+      const usdRate = opt["usd-rate"] === undefined ? undefined : Number(opt["usd-rate"]);
+      if (usdRate !== undefined && !(usdRate > 0)) {
+        throw new UsageError("--usd-rate must be positive");
+      }
       if (opt.amount === undefined) {
         return {
           monthlyPhp: null,
-          ...salaryDecision(workType, null),
-          askMonthlyPhp: askingPay(workType, null),
+          ...salaryDecision(workType, null, usdRate),
+          askMonthlyPhp: askingPay(workType, null, usdRate),
           ask: null,
         };
       }
@@ -262,12 +267,13 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
       }
       // A range is judged by its top figure.
       const monthlyPhp = toMonthlyPhp(amount, period, rate);
-      const decision = salaryDecision(workType, monthlyPhp);
+      const decision = salaryDecision(workType, monthlyPhp, usdRate);
       if (!decision.ok) return { monthlyPhp, ...decision, askMonthlyPhp: null, ask: null };
-      const askMonthlyPhp = askingPay(workType, {
-        low: low === null ? null : toMonthlyPhp(low, period, rate),
-        top: monthlyPhp,
-      });
+      const askMonthlyPhp = askingPay(
+        workType,
+        { low: low === null ? null : toMonthlyPhp(low, period, rate), top: monthlyPhp },
+        usdRate,
+      );
       // Back into the posting's currency and period, for the form.
       const perMonth = askMonthlyPhp / rate;
       const ask =
