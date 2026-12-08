@@ -57,7 +57,7 @@ In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothi
      ```
      with `company, role, location, workType, salary` (as posted), `source`, `url`, `status: "Applied"`, `appliedBy: "Claude"`, `description` (the posting text), and `answersGiven`: every question and the exact answer submitted, as
      `Q: <question>\nA: <answer>\n\n` — free-text answers verbatim, after /humanize.
-   - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. Close the form without submitting.
+   - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. **Leave the form open** in its own tab with every answerable field filled, and don't submit: Luis finishes the rest (bot or human checks, questions only he can answer) and submits it himself (Luis, 2026-12-08). Say which tab it is in the summary.
    - The `--json` value must be valid JSON on one line: escape quotes, newlines as `\n`. For long text write the JSON to a temp file in the scratchpad and pass `--json "$(cat <file>)"`, then delete the file.
 6. **Pace.** Wait 2–5 minutes (vary it) before starting the next application. Re-run `pnpm -s jobs cap` before each one; stop at 0.
 
@@ -80,4 +80,4 @@ If profile TODOs blocked any job, list them at the end so Luis can fill them onc
 - Never exceed the daily cap; never rush (2–5 minutes between applications).
 - Never create accounts, solve CAPTCHAs, enter passwords or verification codes — that's Needs you.
 - If a `pnpm -s jobs` command exits non-zero, stop and show Luis the error.
-- Close the tabs you opened when done.
+- Close the tabs you opened when done, except Needs-you forms left open for Luis.
