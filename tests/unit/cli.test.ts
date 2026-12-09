@@ -275,6 +275,42 @@ describe("pnpm jobs apply rules", () => {
     expect(out).toMatchObject({ ok: false, askMonthlyPhp: null, ask: null });
   });
 
+  test("salary --up-to treats the one figure as a ceiling, not the ask", async () => {
+    const { out } = await run(
+      "salary",
+      "--amount",
+      "350000",
+      "--up-to",
+      "--period",
+      "month",
+      "--rate",
+      "1",
+      "--usd-rate",
+      "64.16",
+      "--work-type",
+      "Full-time",
+    );
+    expect(out).toMatchObject({ monthlyPhp: 350000, ok: true, askMonthlyPhp: 198176, ask: 198176 });
+  });
+
+  test("salary rejects --up-to with --min-amount", async () => {
+    const { code } = await run(
+      "salary",
+      "--min-amount",
+      "100000",
+      "--amount",
+      "350000",
+      "--up-to",
+      "--period",
+      "month",
+      "--rate",
+      "1",
+      "--work-type",
+      "Full-time",
+    );
+    expect(code).toBe(2);
+  });
+
   test("salary rejects a low end above the top", async () => {
     const { code } = await run(
       "salary",

@@ -154,6 +154,17 @@ describe("askingPay", () => {
     expect(askingPay("Full-time", { low: 100_000, top: 160_000 }, 64.16)).toBe(147_568);
     expect(askingPay("Contract", null, 64.16)).toBe(70_000);
   });
+
+  test("an 'up to' figure is a ceiling: ask a quarter of the way from the floor to it", () => {
+    // up to ₱350k full-time: ₱147,568 + (350,000 − 147,568) / 4 = ₱198,176
+    expect(askingPay("Full-time", { low: null, top: 350_000, upTo: true }, 64.16)).toBe(198_176);
+    // contract: ₱70k + (150k − 70k) / 4
+    expect(askingPay("Contract", { low: null, top: 150_000, upTo: true })).toBe(90_000);
+    // a ceiling under the floor: ask the ceiling, as with any top under the floor
+    expect(askingPay("Contract", { low: null, top: 60_000, upTo: true })).toBe(60_000);
+    // a plain single figure is still asked back
+    expect(askingPay("Full-time", { low: null, top: 350_000 }, 64.16)).toBe(350_000);
+  });
 });
 
 describe("remainingToday", () => {

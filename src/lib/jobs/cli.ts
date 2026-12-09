@@ -32,7 +32,7 @@ export const USAGE = `usage: pnpm jobs <command>
   event <id> --event E --source S
   ghost [--days 30]
   state get <key> | state set <key> <value>
-  salary [[--min-amount LOW] --amount TOP --period hour|month|year --rate PHP_PER_UNIT] [--usd-rate PHP_PER_USD] --work-type W
+  salary [[--min-amount LOW | --up-to] --amount TOP --period hour|month|year --rate PHP_PER_UNIT] [--usd-rate PHP_PER_USD] --work-type W
   cap`;
 
 export type Deps = { stateDir?: string };
@@ -127,6 +127,7 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
         days: { type: "string" },
         amount: { type: "string" },
         "min-amount": { type: "string" },
+        "up-to": { type: "boolean" },
         period: { type: "string" },
         rate: { type: "string" },
         "usd-rate": { type: "string" },
@@ -265,13 +266,17 @@ async function dispatch(argv: string[], deps: Deps): Promise<unknown> {
       if (low !== null && !(low > 0 && low <= amount)) {
         throw new UsageError("--min-amount must be positive and not above --amount");
       }
+      const upTo = opt["up-to"] === true;
+      if (upTo && low !== null) {
+        throw new UsageError("--up-to takes one figure (--amount), not a range");
+      }
       // A range is judged by its top figure.
       const monthlyPhp = toMonthlyPhp(amount, period, rate);
       const decision = salaryDecision(workType, monthlyPhp, usdRate);
       if (!decision.ok) return { monthlyPhp, ...decision, askMonthlyPhp: null, ask: null };
       const askMonthlyPhp = askingPay(
         workType,
-        { low: low === null ? null : toMonthlyPhp(low, period, rate), top: monthlyPhp },
+        { low: low === null ? null : toMonthlyPhp(low, period, rate), top: monthlyPhp, upTo },
         usdRate,
       );
       // Back into the posting's currency and period, for the form.

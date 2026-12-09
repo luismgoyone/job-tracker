@@ -118,17 +118,20 @@ export const ASK_FLOOR_CONTRACT = 70_000;
 /**
  * The pay to ask for, in PHP/month. A posted range → its midpoint, raised to Luis's floor but
  * never above the posted top (asking above their range gets filtered). One figure counts as a
- * range of one. No pay posted → the floor. Call only when salaryDecision passed.
+ * range of one. "Up to X" (`upTo`) is a ceiling, not an offer: ask a quarter of the way from
+ * the floor to it (Luis, 2026-12-09: "up to ₱350k" → ask ₱180k–200k). No pay posted → the
+ * floor. Call only when salaryDecision passed.
  */
 export function askingPay(
   workType: string,
-  range: { low: number | null; top: number } | null,
+  range: { low: number | null; top: number; upTo?: boolean } | null,
   usdRate?: number,
 ): number {
   const floor = isContract(workType)
     ? ASK_FLOOR_CONTRACT
     : usdToPhp(ASK_FLOOR_FULL_TIME_USD, usdRate);
   if (!range) return floor;
+  if (range.upTo && range.top >= floor) return Math.round(floor + (range.top - floor) / 4);
   const mid = range.low === null ? range.top : Math.round((range.low + range.top) / 2);
   return range.top >= floor ? Math.max(mid, floor) : range.top;
 }
