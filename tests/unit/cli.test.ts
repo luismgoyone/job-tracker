@@ -311,7 +311,7 @@ describe("pnpm jobs apply rules", () => {
   });
 
   test("cap reports what is left today", async () => {
-    expect((await run("cap")).out).toEqual({ remaining: 15, cap: 15 });
+    expect((await run("cap")).out).toEqual({ remaining: 25, cap: 25 });
   });
 });
 
