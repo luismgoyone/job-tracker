@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { filterJobs } from "@/lib/jobs/filter";
+import { filterJobs, inDateRange } from "@/lib/jobs/filter";
 import { emptyJob, type Job } from "@/lib/jobs/model";
 
 const job = (over: Partial<Job>): Job => ({ ...emptyJob(), ...over });
@@ -61,5 +61,28 @@ describe("filterJobs", () => {
     const copy = [...jobs];
     filterJobs(jobs, {});
     expect(jobs).toEqual(copy);
+  });
+
+  test("date range is on applied-on, inclusive at both ends", () => {
+    const dated = [
+      job({ id: "x", appliedOn: "2026-11-30", lastUpdate: "1" }),
+      job({ id: "y", appliedOn: "2026-12-02", lastUpdate: "2" }),
+      job({ id: "z", appliedOn: "2026-12-05", lastUpdate: "3" }),
+      job({ id: "n", appliedOn: "", lastUpdate: "4" }),
+    ];
+    expect(ids(filterJobs(dated, { from: "2026-12-02" }))).toEqual(["z", "y"]);
+    expect(ids(filterJobs(dated, { to: "2026-12-02" }))).toEqual(["y", "x"]);
+    expect(ids(filterJobs(dated, { from: "2026-12-01", to: "2026-12-04" }))).toEqual(["y"]);
+    expect(ids(filterJobs(dated, {}))).toEqual(["n", "z", "y", "x"]);
+  });
+});
+
+describe("inDateRange", () => {
+  test("no range keeps everything, even undated rows", () => {
+    expect(inDateRange(job({ appliedOn: "" }), {})).toBe(true);
+  });
+
+  test("a range leaves out undated rows", () => {
+    expect(inDateRange(job({ appliedOn: "" }), { from: "2026-01-01" })).toBe(false);
   });
 });

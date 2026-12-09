@@ -163,3 +163,35 @@ test("a Needs you card keeps a long reason inside the card and doesn't claim it 
   const b = (await box.boundingBox())!;
   expect(b.x + b.width).toBeLessThanOrEqual(main.x + main.width);
 });
+
+test("date filter narrows the board by applied-on and lives in the URL", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Applied from").fill("2026-12-01");
+  await expect(page).toHaveURL(/from=2026-12-01/);
+  const board = page.getByRole("region", { name: "Applied" });
+  await expect(board).toContainText("Acme");
+  await expect(page.getByText("Foo")).toHaveCount(0);
+
+  await page.getByLabel("to", { exact: true }).fill("2026-11-30");
+  await expect(page.getByText("No jobs in these dates.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear dates" }).click();
+  await expect(page).not.toHaveURL(/from=|to=/);
+  await expect(page.getByText("Foo")).toBeVisible();
+});
+
+test("a long column scrolls inside itself instead of growing the page", async ({ page }) => {
+  await seedSheet(
+    Array.from({ length: 40 }, (_, i) =>
+      jobRow({ id: `job_many${i}`, company: `Co ${i}`, role: "Engineer", status: "Applied" }),
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const column = page.getByRole("region", { name: "Applied" });
+  const box = await column.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  const list = column.getByRole("list");
+  const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(scrolls).toBe(true);
+});

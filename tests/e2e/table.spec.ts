@@ -91,3 +91,36 @@ test("no matches says so", async ({ page }) => {
   await page.goto("/table?q=zzz");
   await expect(page.getByText("No jobs match these filters.")).toBeVisible();
 });
+
+test("columns can be toggled and the choice survives a reload", async ({ page }) => {
+  await page.goto("/table");
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "Source" }).uncheck();
+  await page.getByRole("checkbox", { name: "Location" }).check();
+  await expect(page.getByRole("columnheader")).toHaveText([
+    "Company",
+    "Role",
+    "Location",
+    "Work type",
+    "Salary",
+    "Status",
+    "Applied on",
+    "Last update",
+  ]);
+
+  await page.reload();
+  await expect(page.getByRole("columnheader", { name: "Location" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Source" })).toHaveCount(0);
+
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset to default" }).click();
+  await expect(page.getByRole("columnheader", { name: "Source" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Location" })).toHaveCount(0);
+});
+
+test("date filter narrows rows by applied-on", async ({ page }) => {
+  await page.goto("/table?from=2026-12-01");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(page.getByRole("table")).toContainText("Acme");
+  await expect(page.getByLabel("Applied from")).toHaveValue("2026-12-01");
+});
