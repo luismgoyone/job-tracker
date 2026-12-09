@@ -31,6 +31,8 @@ async function TableData({ searchParams }: Props) {
     source: one(params.source),
     workType: one(params.workType),
     q: one(params.q),
+    from: one(params.from),
+    to: one(params.to),
   };
   const jobs = await loadJobs();
   return jobs ? <JobTable jobs={filterJobs(jobs, filter)} /> : <LoadError />;

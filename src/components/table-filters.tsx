@@ -1,9 +1,9 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
-
 import { SOURCES, STATUSES, WORK_TYPES } from "@/lib/jobs/model";
+
+import { DateFilter } from "./date-filter";
+import { useSearchParam } from "./use-search-param";
 
 const SELECTS = [
   { name: "status", label: "Status", options: STATUSES },
@@ -16,20 +16,8 @@ const field =
 
 /** Filters live in the URL, so a filtered view can be bookmarked or reloaded. */
 export function TableFilters() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [, startTransition] = useTransition();
-
-  const set = (name: string, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    const query = next.toString();
-    startTransition(() =>
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }),
-    );
-  };
+  const { params, set: setParams } = useSearchParam();
+  const set = (name: string, value: string) => setParams({ [name]: value });
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -57,6 +45,7 @@ export function TableFilters() {
           ))}
         </select>
       ))}
+      <DateFilter />
     </div>
   );
 }
