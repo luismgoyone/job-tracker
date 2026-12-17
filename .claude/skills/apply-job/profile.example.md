@@ -33,7 +33,7 @@ Copy to `profile.md` (gitignored) and fill in. `/apply-job` answers **factual** 
 - Seniority:
 - Work arrangement: Remote only
 - Prefer: international companies hiring remotely (APAC or worldwide) paying in USD or other foreign currency
-- Job boards: LinkedIn, Wellfound, Indeed, JobStreet
+- Job boards: LinkedIn, Wellfound, Indeed, JobStreet, Employment Hero
 
 ## Pay
 

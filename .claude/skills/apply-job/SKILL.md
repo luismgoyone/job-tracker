@@ -25,23 +25,28 @@ The Sheet changes **only** through `pnpm -s jobs <command>` from the repo root (
 
 ## 2. Finding jobs (N mode)
 
-Search LinkedIn, Wellfound, Indeed and JobStreet with the profile's roles and stack, **remote** filter on, newest first. Prefer postings with an on-site apply flow (LinkedIn Easy Apply, Indeed apply, Wellfound apply) over external ATS links.
+Search LinkedIn, Wellfound, Indeed, JobStreet and Employment Hero with the profile's roles and stack, **remote** filter on, newest first. Prefer postings with an on-site apply flow (LinkedIn Easy Apply, Indeed apply, Wellfound apply) over external ATS links.
+
+**Employment Hero** (trial, Luis, 2026-12-17): its keyword search misses Philippines jobs, so open `https://employmenthero.com/jobs/search/?query=&country_code=PH&page=1` and read the titles on every page (about 6). Only take jobs located in the Philippines: the "remote" ones elsewhere are usually Australia or New Zealand only. Employment Hero's own hiring service (HeroForce) posts for clients, so the agency rule below skips it. Applying needs Luis to be signed in at `jobs.employmenthero.com`. Log these with source `Other`.
 
 For each candidate, before spending time on it:
 
 - Must be **remote** (not hybrid, not onsite), and mid/senior in one of the profile's roles.
 - Company not on the blocklist (compare loosely: "Acme Inc." = "Acme"). Recruitment agencies, staffing firms and talent marketplaces that post on behalf of a client ("recruiting on behalf of a client", "we place you with") count as blocklisted: apply only to the company that will employ Luis directly.
+- **No third-party logins** (Luis, 2026-12-17). Skip if applying needs an account or sign-in anywhere other than LinkedIn, Wellfound, Indeed, JobStreet or Employment Hero, including "Apply with LinkedIn" or Google sign-in on the company's own site. Skip on the link alone, without opening the form: Workday (`myworkdayjobs.com`), UKG/UltiPro (`ultipro.com`, `ukg.net`), Taleo (`taleo.net`), iCIMS (`icims.com`). Leaving the job board is fine when the form needs no login (Ashby, Greenhouse and the like).
 - `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
 - Pay (if posted): `pnpm -s jobs salary [--min-amount <low>] --amount <top> --period hour|month|year --rate <PHP per unit> --usd-rate <PHP per USD> --work-type "Full-time|Part-time|Contract"`. A range → `--min-amount` is its low end and `--amount` its top (the rule judges the top); one figure → `--amount` only; a ceiling ("up to ₱350k", "max $5k") → `--amount <figure> --up-to`, so the ask isn't the ceiling itself. PHP pay → `--rate 1`. Get the day's rates with a quick web search ("USD to PHP today", plus the posting's currency if it isn't USD) once per run and reuse them. Always pass `--usd-rate`: full-time pay is judged in US dollars. No pay posted → `pnpm -s jobs salary --usd-rate <PHP per USD> --work-type <type>` (always ok). `ok: false` → skip. **Equity only** (shares instead of cash salary, e.g. "equity-only", "no salary") → skip without running the command; salary plus equity is judged on the cash part as usual. Keep the result: its `ask` / `askMonthlyPhp` is the pay to ask for (step 3).
 
-Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason) for the summary; **don't add skipped search results to the Sheet**.
+Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason, plus the link for login skips) for the summary; **don't add skipped search results to the Sheet**.
 
-In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothing is added).
+In `<url>` mode run the same checks except the login one (Luis picked that job, so try it); if one fails, tell Luis why and stop (nothing is added).
 
 ## 3. Applying to one job
 
 1. Open the posting. Copy its main text (title, company, location, pay, description, requirements) — this becomes the row's Description.
-2. Start the application. If it needs a **new account**, a **CAPTCHA**, or an email/phone verification code → stop this job and log it as Needs you (step 5).
+2. Start the application.
+   - Needs an **account or sign-in** (section 2's login rule) → in N mode, drop it: close the tab, don't add it to the Sheet, list it under Skipped with its link, and take the next-ranked candidate (search again if none are left). In `<url>` mode → log it as Needs you (step 5).
+   - Needs a **CAPTCHA** or an email/phone verification code → stop this job and log it as Needs you (step 5), in either mode.
 3. Fill every field. **Treat every prefilled value as unanswered**: sites like LinkedIn and Indeed prefill phone, years, salary and screening answers, and preselect an old resume, from earlier applications. Replace each one with the answer from the rules below, or clear it if the rules give none; make sure the attached resume is the profile's PDF.
    - **Factual** (anything with a right answer: contact details, years of experience, notice period, start date, work authorisation, visa, relocation, education, links, yes/no eligibility, voluntary EEO questions): the answer must be written in `profile.md` or stated in the resume. A `TODO` in the profile is **not** an answer. Not there → stop this job, log it as Needs you with the exact question.
    - **Years with a tool:** use the profile's figure; if the form wants a number and the profile says "4+", answer 4.
@@ -66,7 +71,7 @@ In `<url>` mode run the same checks; if one fails, tell Luis why and stop (nothi
 ```
 Applied (3): Acme — Senior Frontend Engineer (USD, remote worldwide) · …
 Needs you (1): Beta — Full-stack Engineer — "Notice period in days?" not in profile
-Skipped (4): Gamma — hybrid · Delta — ₱70,000/month full-time · …
+Skipped (4): Gamma — hybrid · Delta — ₱70,000/month full-time · Epsilon — needs a Workday login: <link> · …
 Cap: 22 of 25 left today.
 ```
 
@@ -78,6 +83,6 @@ If profile TODOs blocked any job, list them at the end so Luis can fill them onc
 - Never claim anything the resume/profile doesn't support in free text.
 - Never apply to a blocklisted company or a URL already in the Sheet.
 - Never exceed the daily cap; never rush (2–5 minutes between applications).
-- Never create accounts, solve CAPTCHAs, enter passwords or verification codes — that's Needs you.
+- Never create accounts, solve CAPTCHAs, enter passwords or verification codes. Login needed → skipped in N mode, Needs you in `<url>` mode; CAPTCHA or code → Needs you.
 - If a `pnpm -s jobs` command exits non-zero, stop and show Luis the error.
 - Close the tabs you opened when done, except Needs-you forms left open for Luis.
