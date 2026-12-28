@@ -41,3 +41,6 @@ pnpm-debug.log*
 
 # local state for pnpm jobs (last /track-jobs run)
 .state/
+
+# /apply-job watchlist (personal)
+companies.md

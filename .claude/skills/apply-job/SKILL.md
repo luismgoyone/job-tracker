@@ -29,9 +29,16 @@ Search LinkedIn, Wellfound, Indeed, JobStreet and Employment Hero with the profi
 
 **Employment Hero** (trial, Luis, 2026-12-17): its keyword search misses Philippines jobs, so open `https://employmenthero.com/jobs/search/?query=&country_code=PH&page=1` and read the titles on every page (about 6). Only take jobs located in the Philippines: the "remote" ones elsewhere are usually Australia or New Zealand only. Employment Hero's own hiring service (HeroForce) posts for clients, so the agency rule below skips it. Applying needs Luis to be signed in at `jobs.employmenthero.com`. Log these with source `Other`.
 
+**Company watchlist first** (Luis, 2026-12-27). Read `.claude/skills/apply-job/companies.md` (gitignored; skip this step if it's missing) and check those companies before the job boards:
+
+- `greenhouse` / `ashby` / `lever` / `smartrecruiters` lines: read the open API with curl (`https://boards-api.greenhouse.io/v1/boards/<id>/jobs?content=true`, `https://api.ashbyhq.com/posting-api/job-board/<id>`, `https://api.lever.co/v0/postings/<id>?mode=json`, `https://api.smartrecruiters.com/v1/companies/<id>/postings?country=sg` and `country=ph`). Keep engineering roles in the profile's roles, located in the Philippines, Singapore or remote. The **posting url** is the job's own page on that board (Greenhouse `absolute_url`, Ashby `jobUrl`, Lever `hostedUrl`, SmartRecruiters `https://jobs.smartrecruiters.com/<id>/<posting id>`). Apply in Chrome; these forms need no login.
+- `site` lines: open the careers URL in Chrome and search it. If applying needs an account or sign-in, don't start the application: list the role under **Apply yourself** in the summary with its link (not in the Sheet). If the line says the board is unknown and you find it, tell Luis so he can update the line.
+- For watchlist companies the **remote rule is replaced**: hybrid and onsite roles in the Philippines or Singapore are fine. Respect each line's **Level** (`mid` = skip Senior/Staff unless the posting asks for 5 years or fewer). Every other check below still applies. Log these with source `Company site`.
+- Watchlist roles that pass rank above everything from the job boards.
+
 For each candidate, before spending time on it:
 
-- Must be **remote** (not hybrid, not onsite), and mid/senior in one of the profile's roles.
+- Must be **remote** (not hybrid, not onsite), except at watchlist companies (above), and mid/senior in one of the profile's roles.
 - Company not on the blocklist (compare loosely: "Acme Inc." = "Acme"). Recruitment agencies, staffing firms and talent marketplaces that post on behalf of a client ("recruiting on behalf of a client", "we place you with") count as blocklisted: apply only to the company that will employ Luis directly.
 - **No third-party logins** (Luis, 2026-12-17). Skip if applying needs an account or sign-in anywhere other than LinkedIn, Wellfound, Indeed, JobStreet or Employment Hero, including "Apply with LinkedIn" or Google sign-in on the company's own site. Skip on the link alone, without opening the form: Workday (`myworkdayjobs.com`), UKG/UltiPro (`ultipro.com`, `ukg.net`), Taleo (`taleo.net`), iCIMS (`icims.com`). Leaving the job board is fine when the form needs no login (Ashby, Greenhouse and the like).
 - `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
@@ -44,6 +51,7 @@ In `<url>` mode run the same checks except the login one (Luis picked that job, 
 ## 3. Applying to one job
 
 1. Open the posting. Copy its main text (title, company, location, pay, description, requirements) — this becomes the row's Description.
+   **Keyword gaps** (Luis, 2026-12-27): list the posting's must-have skills and tools (the "requirements" part, not nice-to-haves) whose words don't appear anywhere in the resume text. Put them in the row's `notes` as `Resume missing: <term>, <term>` (or `Resume missing: none`). This is a log only: never change the resume or claim these skills in answers.
 2. Start the application.
    - Needs an **account or sign-in** (section 2's login rule) → in N mode, drop it: close the tab, don't add it to the Sheet, list it under Skipped with its link, and take the next-ranked candidate (search again if none are left). In `<url>` mode → log it as Needs you (step 5).
    - Needs a **CAPTCHA** or an email/phone verification code → stop this job and log it as Needs you (step 5), in either mode.
@@ -60,7 +68,7 @@ In `<url>` mode run the same checks except the login one (Luis picked that job, 
      ```
      pnpm -s jobs add --source "<LinkedIn|Wellfound|Indeed|JobStreet|Company site|Other>" --json '<fields>'
      ```
-     with `company, role, location, workType, salary` (as posted), `source`, `url`, `status: "Applied"`, `appliedBy: "Claude"`, `description` (the posting text), and `answersGiven`: every question and the exact answer submitted, as
+     with `company, role, location, workType, salary` (as posted), `source`, `url`, `status: "Applied"`, `appliedBy: "Claude"`, `description` (the posting text), `notes` (the keyword gaps from step 1), and `answersGiven`: every question and the exact answer submitted, as
      `Q: <question>\nA: <answer>\n\n` — free-text answers verbatim, after /humanize.
    - Not submitted (Needs you): same fields, `status: "Needs you"`, `appliedBy: "Claude"`, `needsYouReason` naming what's needed (e.g. `Question: "Notice period in days?" — not in profile` or `Workday asks for a new account`), and `answersGiven` with whatever was already filled. **Leave the form open** in its own tab with every answerable field filled, and don't submit: Luis finishes the rest (bot or human checks, questions only he can answer) and submits it himself (Luis, 2026-12-08). Say which tab it is in the summary.
    - The `--json` value must be valid JSON on one line: escape quotes, newlines as `\n`. For long text write the JSON to a temp file in the scratchpad and pass `--json "$(cat <file>)"`, then delete the file.
@@ -72,8 +80,12 @@ In `<url>` mode run the same checks except the login one (Luis picked that job, 
 Applied (3): Acme — Senior Frontend Engineer (USD, remote worldwide) · …
 Needs you (1): Beta — Full-stack Engineer — "Notice period in days?" not in profile
 Skipped (4): Gamma — hybrid · Delta — ₱70,000/month full-time · Epsilon — needs a Workday login: <link> · …
+Apply yourself (2): Google — Software Engineer III, Singapore — needs Google sign-in: <link> · …
+Resume keyword gaps: "microservices" (3 postings) · "GraphQL" (2) · …
 Cap: 22 of 25 left today.
 ```
+
+**Apply yourself** lists watchlist roles that passed every check except the login one. **Resume keyword gaps** counts the `Resume missing:` terms across today's applications, most frequent first, so Luis can decide which ones belong on his resume.
 
 If profile TODOs blocked any job, list them at the end so Luis can fill them once.
 
