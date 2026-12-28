@@ -25,7 +25,7 @@ The Sheet changes **only** through `pnpm -s jobs <command>` from the repo root (
 
 ## 2. Finding jobs (N mode)
 
-Search LinkedIn, Wellfound, Indeed, JobStreet and Employment Hero with the profile's roles and stack, **remote** filter on, newest first. Prefer postings with an on-site apply flow (LinkedIn Easy Apply, Indeed apply, Wellfound apply) over external ATS links.
+Search LinkedIn, Wellfound, Indeed, JobStreet and Employment Hero with the profile's roles and stack, starting with the focus searches below, **remote** filter on, newest first. Prefer postings with an on-site apply flow (LinkedIn Easy Apply, Indeed apply, Wellfound apply) over external ATS links.
 
 **Employment Hero** (trial, Luis, 2026-12-17): its keyword search misses Philippines jobs, so open `https://employmenthero.com/jobs/search/?query=&country_code=PH&page=1` and read the titles on every page (about 6). Only take jobs located in the Philippines: the "remote" ones elsewhere are usually Australia or New Zealand only. Employment Hero's own hiring service (HeroForce) posts for clients, so the agency rule below skips it. Applying needs Luis to be signed in at `jobs.employmenthero.com`. Log these with source `Other`.
 
@@ -44,7 +44,14 @@ For each candidate, before spending time on it:
 - `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` → `duplicate: true` means this job (or the same company and role from another board) is already in the Sheet: skip. The **posting url** is the job board's page you found it on (the URL in the address bar of the posting, not an ATS page it redirects to); use that same URL everywhere below.
 - Pay (if posted): `pnpm -s jobs salary [--min-amount <low>] --amount <top> --period hour|month|year --rate <PHP per unit> --usd-rate <PHP per USD> --work-type "Full-time|Part-time|Contract"`. A range → `--min-amount` is its low end and `--amount` its top (the rule judges the top); one figure → `--amount` only; a ceiling ("up to ₱350k", "max $5k") → `--amount <figure> --up-to`, so the ask isn't the ceiling itself. PHP pay → `--rate 1`. Get the day's rates with a quick web search ("USD to PHP today", plus the posting's currency if it isn't USD) once per run and reuse them. Always pass `--usd-rate`: full-time pay is judged in US dollars. No pay posted → `pnpm -s jobs salary --usd-rate <PHP per USD> --work-type <type>` (always ok). `ok: false` → skip. **Equity only** (shares instead of cash salary, e.g. "equity-only", "no salary") → skip without running the command; salary plus equity is judged on the cash part as usual. Keep the result: its `ask` / `askMonthlyPhp` is the pay to ask for (step 3).
 
-Rank what's left: international companies paying in USD or another foreign currency first, then the rest. Take the top N. Collect skipped ones (title, company, reason, plus the link for login skips) for the summary; **don't add skipped search results to the Sheet**.
+**Focus** (Luis, 2026-12-28): every positive reply so far came from AI or agentic roles and none from generic full-stack ones. Search these first: "AI engineer", "agentic", "AI product engineer", "LLM", "AI automation", then mobile: "React Native", "mobile engineer", "iOS" / "Android" (native SwiftUI or Jetpack Compose).
+
+Rank what's left in tiers, and inside each tier put international companies paying in USD or another foreign currency first:
+1. **AI / agentic**: the role builds with LLMs or agents (AI engineer, agentic or AI product engineer, AI automation), or the posting asks for daily AI-agent coding (Claude Code, Cursor agents and the like) as a core part of the job.
+2. **Mobile**: React Native, or native iOS/Android in Swift/SwiftUI or Kotlin/Jetpack Compose.
+3. **Everything else** (generic full-stack, frontend, software engineer): filler only, taken when tiers 1–2 don't reach N. Within this tier skip postings whose must-haves include a stack the profile marks as college-only (Java, C#, Python) or deep backend specialisms (distributed systems, concurrency) the profile says not to claim.
+
+Take the top N. Collect skipped ones (title, company, reason, plus the link for login skips) for the summary; **don't add skipped search results to the Sheet**.
 
 In `<url>` mode run the same checks except the login one (Luis picked that job, so try it); if one fails, tell Luis why and stop (nothing is added).
 
@@ -59,7 +66,7 @@ In `<url>` mode run the same checks except the login one (Luis picked that job, 
    - **Factual** (anything with a right answer: contact details, years of experience, notice period, start date, work authorisation, visa, relocation, education, links, yes/no eligibility, voluntary EEO questions): the answer must be written in `profile.md` or stated in the resume. A `TODO` in the profile is **not** an answer. Not there → stop this job, log it as Needs you with the exact question.
    - **Years with a tool:** use the profile's figure; if the form wants a number and the profile says "4+", answer 4.
    - **Expected salary or rate (any work type):** use the `salary` result from the checks. `ask` is already in the posting's currency and period: give it as is when the form uses the same, rounded to a clean figure (never above the posted top). When `ask` is null (no pay posted) or the form wants another currency/period, convert `askMonthlyPhp` at the day's rate (year = ×12; hour = ÷160) and round to a clean figure. The command applies Luis's rule: midpoint of the posted range, at least $2,300/month full-time (at the day's rate) or ₱70k/month contract, never above the posted top; for an "up to" ceiling, a quarter of the way from that floor to the ceiling.
-   - **Resume upload:** the profile's PDF path (use Chrome's file upload).
+   - **Resume upload:** the profile's PDF path (use Chrome's file upload). Tier 1 (AI / agentic) roles get the profile's AI resume; everything else gets the default SWE resume. Log which one in `answersGiven`.
    - **Free text** (about you, why this company/role, a project you're proud of, cover letter, "anything else"): draft from true facts in the resume/profile only, using the profile's sample answers as a guide to tone and length. Tie it to this posting (what they build, the stack they named). Never claim a skill, number, title or experience that isn't in the resume or profile. Then run the draft through the `/humanize` skill in Luis's voice and use that version. Keep each answer within the field's limit.
    - Optional fields you can't answer truthfully → leave blank.
 4. **Re-check, then submit.** `pnpm -s jobs check --url "<posting url>" --company "<company>" --role "<role>"` once more (another run may have applied meanwhile). Still not a duplicate → submit. Confirm the site shows its "application sent" state.
