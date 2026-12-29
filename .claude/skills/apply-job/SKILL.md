@@ -47,6 +47,7 @@ For each candidate, before spending time on it:
 **Focus** (Luis, 2026-12-28): every positive reply so far came from AI or agentic roles and none from generic full-stack ones. Search these first: "AI engineer", "agentic", "AI product engineer", "LLM", "AI automation", then mobile: "React Native", "mobile engineer", "iOS" / "Android" (native SwiftUI or Jetpack Compose).
 
 Rank what's left in tiers, and inside each tier put international companies paying in USD or another foreign currency first:
+
 1. **AI / agentic**: the role builds with LLMs or agents (AI engineer, agentic or AI product engineer, AI automation), or the posting asks for daily AI-agent coding (Claude Code, Cursor agents and the like) as a core part of the job.
 2. **Mobile**: React Native, or native iOS/Android in Swift/SwiftUI or Kotlin/Jetpack Compose.
 3. **Everything else** (generic full-stack, frontend, software engineer): filler only, taken when tiers 1–2 don't reach N. Within this tier skip postings whose must-haves include a stack the profile marks as college-only (Java, C#, Python) or deep backend specialisms (distributed systems, concurrency) the profile says not to claim.
